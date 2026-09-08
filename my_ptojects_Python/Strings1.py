@@ -1,0 +1,5 @@
+livro= input ("Qual é o Titulo? ")
+print (livro.upper())
+print (livro.capitalize())
+print (livro.title())
+print (f'O titulo do livro é {livro.title()}')          

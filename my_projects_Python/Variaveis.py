@@ -5,3 +5,5 @@ print(nome)
 print(idade)
 
 print(f"seu nome é{nome}")
+
+

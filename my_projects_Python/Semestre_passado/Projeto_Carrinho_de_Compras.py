@@ -9,6 +9,9 @@ Objetivo: Carrinho de Compras Pokémon TCG - 151 Pokémon de Kanto
 # 1. CADASTRO E LOGIN DE USUÁRIO
 # =========================================================
 
+import sys
+
+
 usuario_cadastrado = input("Crie seu nome de usuário: ") 
 codigo_cadastrado = input("Crie seu código de acesso: ")
 

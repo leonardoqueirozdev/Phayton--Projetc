@@ -41,7 +41,7 @@ def extrair_primeiro_nome(nome_completo):
     Retorno: uma string contendo o primeiro nome da pessoa
     """
     # Encontra o índice onde aparece "; " dentro da string do nome completo.
-    indice_ponto_e_virgula = nome_completo.index("/ ")
+    indice_ponto_e_virgula = nome_completo.index("; ")
 
     # Extrai uma substring do nome completo e a retorna.
     primeiro_nome = nome_completo[indice_ponto_e_virgula + 2 : ]

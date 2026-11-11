@@ -47,5 +47,5 @@ def extrair_cep(endereco_completo):
     endereco_completo = endereco_completo.strip()
     indice_ultima_virgula = endereco_completo.rindex(",")
     cep = endereco_completo[indice_ultima_virgula + 1 : ].strip()
-    return cep
+    return cep.strip()
 

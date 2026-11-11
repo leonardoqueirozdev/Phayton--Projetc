@@ -5,7 +5,7 @@ import pytest
 def test_criar_nome_completo():
     primeiro_nome="Eliane"
     sobre_nome="Oliveira"
-    resultado="Oliveira";"Eliane"
+    resultado="Oliveira"; "Eliane"
 
     saida= criar_nome_completo(primeiro_nome, sobre_nome)
 

@@ -10,7 +10,7 @@ def criar_nome_completo(primeiro_nome, sobrenome):
         sobrenome: uma string que contém o sobrenome de uma pessoa
     Retorno: uma string no formato "sobrenome; primeiro_nome"
     """
-    nome_completo = f"{sobrenome};{primeiro_nome}"
+    nome_completo = f"{sobrenome}; {primeiro_nome}"
     return nome_completo
 
 

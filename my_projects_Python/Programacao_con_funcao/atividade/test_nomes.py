@@ -11,4 +11,4 @@ def test_criar_nome_completo():
 
     assert saida == resultado
 
-pytest.main(["-v","--tb-line","-rN",__file__])
+pytest.main(["-v", "--tb=line","-rN", __file__])

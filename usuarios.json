@@ -1,0 +1,17 @@
+{
+  "leonardo": {
+    "nome": "Leonardo Gomes",
+    "salt": "d9a0096cf28eb71f64224ee8efe258ba",
+    "hash": "c50f19f8169e0067a3d046e09d5117a7fa9d6de8bd5e288771125db315fe06c2"
+  },
+  "leonardogomes": {
+    "nome": "LeonardoGomes",
+    "salt": "b9ace1de8d73a8fd23129128e36dc85d",
+    "hash": "e0c95c8c6355dd80c9ff977edb787a5bbd27c01ee005f2b04ef7923123ee4fd4"
+  },
+  "lb": {
+    "nome": "LEONARDO GOMES",
+    "salt": "07bb95c2234f2c8c646e0086a8d3798c",
+    "hash": "957e28e28a81337a9293b8d67d4d204b57de10712a25a69a9bd74942933a4366"
+  }
+}

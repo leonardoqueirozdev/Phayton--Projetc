@@ -1,3 +1,9 @@
+"""
+Autor: Leonardo Gomes
+Objetivo: Projeto: Química
+
+"""
+
 # Melhorias:
 # 1. Loops de repetição em caso de erro na fórmula química ou na massa informada.
 # 2. Cadastro e autenticação corporativa de usuários com hash seguro 

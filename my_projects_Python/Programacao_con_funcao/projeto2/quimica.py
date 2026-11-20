@@ -1,6 +1,6 @@
 # Melhorias:
 # 1. Loops de repetição em caso de erro na fórmula química ou na massa informada.
-# 2. Cadastro e autenticação corporativa de usuários com hash seguro (PBKDF2-HMAC + salt)
+# 2. Cadastro e autenticação corporativa de usuários com hash seguro 
 #    em JSON, com nome completo aceitando espaços e login obrigatório após o cadastro.
 # 3. Exibição profissional de fórmulas em formato molecular padrão (subscritos) e
 #    detalhamento de cada elemento químico.

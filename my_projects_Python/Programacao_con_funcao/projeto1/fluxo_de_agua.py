@@ -111,7 +111,7 @@ def test_calc_pressao_pela_altura():
 
 
 def test_calc_perda_pressao_tubo():
-    assert calc_perda_pressao_tubo(0.28687, 100.0, 0.013, 1.65) == approx(-3.7, abs=0.1)
+    assert calc_perda_pressao_tubo(0.28687, 100.0, 0.013, 1.65) == approx(-6.156, abs=0.001)
 
 
 def test_calc_perda_pressao_conexoes():

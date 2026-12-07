@@ -58,9 +58,9 @@ def build_output_folder(base_dir: str = "downloads") -> Path:
 
 
 def select_format_string(audio_only: bool = False, quality: str = "best") -> str:
+    """Seleciona formato de áudio ou um fluxo único compatível para vídeo."""
     if audio_only:
         return "bestaudio[ext=m4a]/bestaudio/best"
-    return "b/best/worst"
 
     height_map = {
         "1080p": "[height<=1080]",
@@ -72,6 +72,18 @@ def select_format_string(audio_only: bool = False, quality: str = "best") -> str
     if h_filter:
         return f"b{h_filter}[ext=mp4]/b{h_filter}/b/best/worst"
     return "b[ext=mp4]/b/best/worst"
+
+
+def get_usage_notice() -> str:
+    """Retorna informações úteis sobre formatos de arquivo, tamanho/qualidade e uso."""
+    return (
+        "Tipos de arquivo: vídeo geralmente em .mp4 (fluxo único disponível) ou "
+        "apenas áudio em .m4a quando 'Baixar apenas áudio' está marcado. "
+        "Tamanho e qualidade: o tamanho do arquivo varia conforme a duração e os "
+        "formatos disponíveis para o vídeo; sem ffmpeg no PATH, resoluções altas "
+        "que exigem junção de faixas podem não estar disponíveis. "
+        "Utilize apenas com conteúdos permitidos ou para os quais possua autorização."
+    )
 
 
 def build_ydl_options(

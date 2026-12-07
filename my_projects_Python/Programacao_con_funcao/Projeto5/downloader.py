@@ -11,13 +11,6 @@ VALID_YOUTUBE_HOSTS = {
     "www.youtu.be",
 }
 
-QUALITY_FORMATS = {
-    "best": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
-    "1080p": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
-    "720p": "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best",
-    "480p": "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480][ext=mp4]/best",
-}
-
 
 def extract_video_id(url: str) -> str | None:
     """Extrai o ID do vídeo de URLs comuns do YouTube ou retorna None."""
@@ -65,11 +58,18 @@ def build_output_folder(base_dir: str = "downloads") -> Path:
 
 
 def select_format_string(audio_only: bool = False, quality: str = "best") -> str:
-    """Define a string de formato para o yt-dlp conforme áudio ou qualidade de vídeo."""
+    """Seleciona um único fluxo sem exigir fusão via ffmpeg."""
     if audio_only:
         return "bestaudio[ext=m4a]/bestaudio/best"
-    normalized_quality = (quality or "best").strip().lower()
-    return QUALITY_FORMATS.get(normalized_quality, QUALITY_FORMATS["best"])
+
+    height_map = {
+        "1080p": "[height<=1080]",
+        "720p": "[height<=720]",
+        "480p": "[height<=480]",
+        "best": "",
+    }
+    h_filter = height_map.get((quality or "best").strip().lower(), "")
+    return f"b{h_filter}[ext=mp4]/b{h_filter}/b/18/worst"
 
 
 def build_ydl_options(

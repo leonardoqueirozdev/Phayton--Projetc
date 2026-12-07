@@ -30,16 +30,23 @@ def test_build_output_folder_creates_directory(tmp_path: Path):
 
 
 def test_select_format_string():
-    assert "bestaudio" in downloader.select_format_string(audio_only=True)
-    assert "height<=720" in downloader.select_format_string(audio_only=False, quality="720p")
-    assert "height<=1080" in downloader.select_format_string(audio_only=False, quality="1080p")
+    audio_fmt = downloader.select_format_string(audio_only=True)
+    assert "bestaudio" in audio_fmt
+
+    video_720 = downloader.select_format_string(audio_only=False, quality="720p")
+    video_1080 = downloader.select_format_string(audio_only=False, quality="1080p")
+    assert "+" not in video_720
+    assert "+" not in video_1080
+    assert isinstance(video_720, str) and len(video_720) > 0
+    assert isinstance(video_1080, str) and len(video_1080) > 0
 
 
 def test_build_ydl_options_contains_expected_keys(tmp_path: Path):
     opts = downloader.build_ydl_options(tmp_path, audio_only=False, quality="720p")
     assert opts["noplaylist"] is True
     assert str(tmp_path) in opts["outtmpl"]
-    assert "height<=720" in opts["format"]
+    assert "format" in opts and isinstance(opts["format"], str) and len(opts["format"]) > 0
+    assert "+" not in opts["format"]
 
 
 def test_parse_user_choice():

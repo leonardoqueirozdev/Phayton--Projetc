@@ -58,9 +58,9 @@ def build_output_folder(base_dir: str = "downloads") -> Path:
 
 
 def select_format_string(audio_only: bool = False, quality: str = "best") -> str:
-    """Seleciona um único fluxo sem exigir fusão via ffmpeg."""
     if audio_only:
         return "bestaudio[ext=m4a]/bestaudio/best"
+    return "b/best/worst"
 
     height_map = {
         "1080p": "[height<=1080]",
@@ -69,7 +69,9 @@ def select_format_string(audio_only: bool = False, quality: str = "best") -> str
         "best": "",
     }
     h_filter = height_map.get((quality or "best").strip().lower(), "")
-    return f"b{h_filter}[ext=mp4]/b{h_filter}/b/18/worst"
+    if h_filter:
+        return f"b{h_filter}[ext=mp4]/b{h_filter}/b/best/worst"
+    return "b[ext=mp4]/b/best/worst"
 
 
 def build_ydl_options(

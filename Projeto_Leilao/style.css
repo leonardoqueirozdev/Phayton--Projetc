@@ -1,0 +1,214 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background-color: #121214;
+  color: #e1e1e6;
+}
+
+header {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #121214;
+  text-align: center;
+  padding: 1.5rem 1rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+header h1 {
+  font-size: 1.8rem;
+  margin-bottom: 0.3rem;
+}
+
+header p {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+main {
+  max-width: 1100px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.grid-lotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.card-lote {
+  background-color: #202024;
+  border: 1px solid #323238;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.card-lote img {
+  width: 100%;
+  height: 280px;
+  object-fit: contain;
+  background-color: #18181b;
+  padding: 1rem;
+}
+
+.card-corpo {
+  padding: 1.2rem;
+}
+
+.badge-condicao {
+  display: inline-block;
+  background-color: #29292e;
+  color: #fbbf24;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.card-corpo h3 {
+  font-size: 1.2rem;
+  margin-bottom: 0.8rem;
+}
+
+.info-preco {
+  background-color: #121214;
+  padding: 0.8rem;
+  border-radius: 8px;
+  margin-bottom: 0.8rem;
+}
+
+.lance-atual {
+  font-size: 1.4rem;
+  font-weight: bold;
+  color: #10b981;
+}
+
+.ultimo-licitante {
+  font-size: 0.85rem;
+  color: #a8a8b3;
+  margin-top: 0.2rem;
+}
+
+.cronometro {
+  text-align: center;
+  font-weight: bold;
+  font-size: 1.1rem;
+  color: #f59e0b;
+  margin-bottom: 1rem;
+  padding: 0.4rem;
+  background-color: rgba(245, 158, 11, 0.1);
+  border-radius: 6px;
+}
+
+.cronometro.encerrado {
+  color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+.btn-lance {
+  width: 100%;
+  padding: 0.85rem;
+  background-color: #f59e0b;
+  color: #121214;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-lance:hover:not(:disabled) {
+  background-color: #fbbf24;
+}
+
+.btn-lance:disabled {
+  background-color: #323238;
+  color: #7c7c8a;
+  cursor: not-allowed;
+}
+
+/* Modal */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.escondido {
+  display: none;
+}
+
+.modal-conteudo {
+  background-color: #202024;
+  padding: 2rem;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 420px;
+  position: relative;
+  border: 1px solid #323238;
+}
+
+.fechar {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  font-size: 1.6rem;
+  cursor: pointer;
+  color: #a8a8b3;
+}
+
+.modal-conteudo h2 {
+  margin-bottom: 0.5rem;
+}
+
+#modal-info-atual {
+  color: #10b981;
+  font-weight: bold;
+  margin-bottom: 1.2rem;
+}
+
+form label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+  color: #c4c4cc;
+}
+
+form input {
+  width: 100%;
+  padding: 0.7rem;
+  margin-bottom: 1rem;
+  border-radius: 6px;
+  border: 1px solid #323238;
+  background-color: #121214;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.btn-confirmar {
+  width: 100%;
+  padding: 0.85rem;
+  background-color: #10b981;
+  color: #121214;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}

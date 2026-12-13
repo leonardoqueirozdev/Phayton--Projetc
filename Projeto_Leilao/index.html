@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leilão TCG — Rumo ao Chile</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>⚡ Leilão Oficial TCG</h1>
+    <p>Lances em tempo real • Regra Anti-Snipe ativa (+2 min nos últimos momentos)</p>
+  </header>
+
+  <main>
+    <section class="painel-rapido">
+      <h2>🔎 Buscar Carta na API e Criar Lote (24h)</h2>
+      <div class="barra-busca">
+        <input type="text" id="busca-carta" placeholder="Digite o nome em inglês (ex: Mewtwo, Psyduck, Charizard)...">
+        <button type="button" id="btn-buscar-api" class="btn-confirmar">Buscar Cartas</button>
+      </div>
+      <div id="resultados-api" class="resultados-api"></div>
+    </section>
+
+    <div id="grid-lotes" class="grid-lotes"></div>
+  </main>
+
+  <!-- Modal para dar lance -->
+  <div id="modal-lance" class="modal escondido">
+    <div class="modal-conteudo">
+      <span id="fechar-modal" class="fechar">&times;</span>
+      <h2 id="modal-titulo">Dar Lance</h2>
+      <p id="modal-info-atual"></p>
+
+      <form id="form-lance">
+        <input type="hidden" id="lote-id">
+        
+        <label for="nome-comprador">Seu Nome ou Apelido:</label>
+        <input type="text" id="nome-comprador" placeholder="Ex: João Colecionador" required>
+
+        <label for="whatsapp-comprador">Seu WhatsApp (para fechamento):</label>
+        <input type="tel" id="whatsapp-comprador" placeholder="Ex: (71) 99999-9999" required>
+
+        <label for="valor-lance">Valor do seu lance (R$):</label>
+        <input type="number" id="valor-lance" step="1" required>
+
+        <button type="submit" class="btn-confirmar">Confirmar Lance</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

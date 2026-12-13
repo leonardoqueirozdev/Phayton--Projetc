@@ -61,6 +61,7 @@ let loteSelecionadoId = null;
 let loteCheckoutAtual = null;
 let valorCheckoutAtual = 0;
 let filtroStatusAdmin = "todos";
+let fotosReaisCadastro = [];
 
 // --- Gerador Oficial de Payload Pix (EMV / CRC16) ---
 function calcularCRC16(payload) {
@@ -208,6 +209,28 @@ function estiloBadgeStatus(statusBruto) {
   return { bg: "#f59e0b22", color: "#fbbf24", border: "#f59e0b55" };
 }
 
+// --- Modal de Zoom / Inspeção das Fotos Reais ---
+function abrirZoomFoto(src, legenda = "") {
+  let modalZoom = document.getElementById("modal-zoom-foto");
+  if (!modalZoom) {
+    modalZoom = document.createElement("div");
+    modalZoom.id = "modal-zoom-foto";
+    modalZoom.style.cssText =
+      "position:fixed; inset:0; background:rgba(0,0,0,0.88); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1rem; z-index:1200; cursor:zoom-out;";
+    modalZoom.innerHTML = `
+      <img id="zoom-foto-img" alt="Zoom Carta" style="max-width:92vw; max-height:82vh; border-radius:12px; border:1px solid #3f3f46; object-fit:contain; background:#121214;">
+      <p id="zoom-foto-legenda" style="color:#e4e4e7; margin-top:0.65rem; font-size:0.9rem; text-align:center;"></p>
+    `;
+    modalZoom.onclick = () => {
+      modalZoom.style.display = "none";
+    };
+    document.body.appendChild(modalZoom);
+  }
+  document.getElementById("zoom-foto-img").src = src;
+  document.getElementById("zoom-foto-legenda").innerText = legenda;
+  modalZoom.style.display = "flex";
+}
+
 // --- Painel de Conta, Cadastro Completo, ViaCEP e Admin ---
 function criarPainelConta() {
   if (document.getElementById("painel-conta-leilao")) return;
@@ -232,7 +255,6 @@ function criarPainelConta() {
       </div>
     </div>
 
-    <!-- Área Login / Criar Conta -->
     <div id="box-auth" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem; align-items:end;">
         <div>
@@ -251,7 +273,6 @@ function criarPainelConta() {
       <p id="auth-feedback" style="margin-top:0.5rem; font-size:0.85rem;"></p>
     </div>
 
-    <!-- Formulário de Dados Obrigatórios do Comprador -->
     <form id="form-perfil-comprador" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
       <h3 style="margin-bottom:0.6rem; font-size:1rem;">Dados Obrigatórios para Participar (Leilão ou Compra Direta)</h3>
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:0.75rem;">
@@ -302,7 +323,6 @@ function criarPainelConta() {
       </div>
     </form>
 
-    <!-- Painel Exclusivo do Admin -->
     <div id="box-admin-compradores" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
       <h3 style="margin-bottom:0.5rem; font-size:1rem; color:#f59e0b;">Controle Admin — Pedidos (Pagos / Aguardando), Lotes e Compradores</h3>
       <div id="lista-admin-compradores" style="font-size:0.85rem; display:grid; gap:0.5rem;"></div>
@@ -629,7 +649,6 @@ async function carregarListaCompradoresAdmin() {
 
     container.innerHTML = "";
 
-    // Resumo e Filtros de Pedidos
     const barraResumo = document.createElement("div");
     barraResumo.style.cssText =
       "display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.75rem; border-radius:8px; border:1px solid #323238; background:#121214;";
@@ -689,7 +708,7 @@ async function carregarListaCompradoresAdmin() {
         cardPedido.innerHTML = `
           <div>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.45rem; margin-bottom:0.2rem;">
-              <strong>${lote.titulo}</strong>
+              <strong>${lote.titulo}</strong> ${lote.idioma ? `<small style="color:#60a5fa;">[${lote.idioma}]</small>` : ""}
               <span style="padding:0.15rem 0.5rem; border-radius:999px; font-size:0.75rem; font-weight:700; background:${badge.bg}; color:${badge.color}; border:1px solid ${badge.border};">
                 ${statusAtual}
               </span>
@@ -840,7 +859,7 @@ onAuthStateChanged(auth, async (user) => {
   renderizarLotes();
 });
 
-// --- Cadastro de Cartas / Lotes (Leilão, Avulso ou Híbrido) ---
+// --- Cadastro de Cartas / Lotes (Idioma + Arte Oficial + Fotos Reais) ---
 const gridLotes = document.getElementById("grid-lotes");
 const resultadosApi = document.getElementById("resultados-api");
 const inputBusca = document.getElementById("busca-carta");
@@ -875,16 +894,60 @@ function configurarSeletorIdioma() {
   inputBusca.parentNode.insertBefore(select, btnBuscarApi);
 }
 
-function atualizarPreviewCadastro(src) {
-  const preview = document.getElementById("cad-preview");
-  if (!preview) return;
-  if (src) {
-    preview.src = src;
-    preview.style.display = "block";
-  } else {
-    preview.removeAttribute("src");
-    preview.style.display = "none";
+function renderizarGaleriaPreviewCadastro() {
+  const container = document.getElementById("cad-galeria-preview");
+  if (!container) return;
+
+  const urlPrincipal = document.getElementById("cad-imagem")?.value.trim() || "";
+  container.innerHTML = "";
+
+  if (urlPrincipal) {
+    const itemApi = document.createElement("div");
+    itemApi.style.cssText = "position:relative; text-align:center;";
+    itemApi.innerHTML = `
+      <img src="${urlPrincipal}" alt="Capa" style="width:48px; height:66px; object-fit:contain; border-radius:6px; border:1px solid #10b981; background:#121214; display:block;">
+      <small style="font-size:0.65rem; color:#10b981;">Capa</small>
+    `;
+    container.appendChild(itemApi);
   }
+
+  fotosReaisCadastro.forEach((fotoBase64, idx) => {
+    const itemReal = document.createElement("div");
+    itemReal.style.cssText = "position:relative; text-align:center;";
+    itemReal.innerHTML = `
+      <img src="${fotoBase64}" alt="Foto Real ${idx + 1}" style="width:48px; height:66px; object-fit:cover; border-radius:6px; border:1px solid #3b82f6; background:#121214; display:block;">
+      <button type="button" title="Remover foto" style="position:absolute; top:-5px; right:-5px; width:16px; height:16px; border-radius:50%; border:none; background:#ef4444; color:#fff; font-size:0.65rem; line-height:1; cursor:pointer;">✕</button>
+      <small style="font-size:0.65rem; color:#60a5fa;">Real ${idx + 1}</small>
+    `;
+    itemReal.querySelector("button").onclick = () => {
+      fotosReaisCadastro.splice(idx, 1);
+      renderizarGaleriaPreviewCadastro();
+    };
+    container.appendChild(itemReal);
+  });
+}
+
+function comprimirImagemArquivo(arquivo) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onerror = () => reject(new Error("Falha ao ler arquivo."));
+    leitor.onload = (evento) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Imagem inválida."));
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxLargura = 480;
+        const escala = Math.min(1, maxLargura / img.width);
+        canvas.width = Math.round(img.width * escala);
+        canvas.height = Math.round(img.height * escala);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = evento.target.result;
+    };
+    leitor.readAsDataURL(arquivo);
+  });
 }
 
 function criarFormularioCadastro() {
@@ -896,10 +959,23 @@ function criarFormularioCadastro() {
   secao.style.display = "none";
   secao.innerHTML = `
     <h2>📦 Cadastrar Carta (Leilão ou Venda Avulsa — Admin)</h2>
-    <form id="form-cadastro-lote" novalidate style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 0.85rem; align-items: end;">
+    <form id="form-cadastro-lote" novalidate style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; align-items: end;">
       <div>
         <label for="cad-titulo" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Nome da Carta / Edição *</label>
-        <input type="text" id="cad-titulo" placeholder="Ex: Pikachu 78/110" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <input type="text" id="cad-titulo" placeholder="Ex: Charizard EX (xy2-11)" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+      </div>
+      <div>
+        <label for="cad-idioma" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Idioma da Carta *</label>
+        <select id="cad-idioma" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <option value="PT">Português (PT)</option>
+          <option value="EN">Inglês (EN)</option>
+          <option value="JA">Japonês (JA)</option>
+          <option value="ES">Espanhol (ES)</option>
+          <option value="FR">Francês (FR)</option>
+          <option value="DE">Alemão (DE)</option>
+          <option value="IT">Italiano (IT)</option>
+          <option value="KO">Coreano (KO)</option>
+        </select>
       </div>
       <div>
         <label for="cad-modalidade" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Modalidade *</label>
@@ -922,16 +998,16 @@ function criarFormularioCadastro() {
         <input type="number" id="cad-compre-ja" placeholder="Ex: 80" min="1" step="1" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
       </div>
       <div>
-        <label for="cad-imagem" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Link da Foto (API ou Web)</label>
+        <label for="cad-imagem" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Foto Principal (API ou Link)</label>
         <input type="text" id="cad-imagem" placeholder="Clique na carta acima ou cole link" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
       </div>
       <div>
-        <label for="cad-arquivo" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Ou Foto do PC/Celular</label>
-        <input type="file" id="cad-arquivo" accept="image/*" style="width:100%; padding:0.5rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#a8a8b3; font-size:0.8rem;">
+        <label for="cad-arquivo" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">+ Fotos Reais (Frente / Verso — até 3)</label>
+        <input type="file" id="cad-arquivo" accept="image/*" multiple style="width:100%; padding:0.5rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#a8a8b3; font-size:0.8rem;">
       </div>
-      <div style="display:flex; gap:0.6rem; align-items:center;">
-        <img id="cad-preview" alt="Prévia" style="display:none; width:46px; height:64px; object-fit:contain; border-radius:6px; border:1px solid #323238; background:#121214;">
-        <button type="submit" id="btn-publicar-lote" class="btn-confirmar" style="height:44px; flex:1;">+ Publicar</button>
+      <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+        <div id="cad-galeria-preview" style="display:flex; gap:0.45rem; align-items:center;"></div>
+        <button type="submit" id="btn-publicar-lote" class="btn-confirmar" style="height:44px; flex:1; min-width:120px;">+ Publicar</button>
       </div>
     </form>
     <p id="cad-feedback" style="margin-top:0.65rem; font-size:0.85rem; color:#10b981;"></p>
@@ -954,34 +1030,35 @@ function criarFormularioCadastro() {
   const feedback = document.getElementById("cad-feedback");
 
   inputImg.addEventListener("input", () => {
-    atualizarPreviewCadastro(inputImg.value.trim());
+    renderizarGaleriaPreviewCadastro();
   });
 
-  inputArquivo.addEventListener("change", (e) => {
-    const arquivo = e.target.files && e.target.files[0];
-    if (!arquivo) return;
+  inputArquivo.addEventListener("change", async (e) => {
+    const arquivos = Array.from(e.target.files || []);
+    if (arquivos.length === 0) return;
 
-    const leitor = new FileReader();
-    leitor.onload = (evento) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const maxLargura = 550;
-        const escala = Math.min(1, maxLargura / img.width);
-        canvas.width = Math.round(img.width * escala);
-        canvas.height = Math.round(img.height * escala);
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const espacoRestante = Math.max(0, 3 - fotosReaisCadastro.length);
+    if (espacoRestante === 0) {
+      feedback.style.color = "#fbbf24";
+      feedback.innerText = "Limite de 3 fotos reais por anúncio atingido. Remova uma para trocar.";
+      inputArquivo.value = "";
+      return;
+    }
 
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-        inputImg.value = dataUrl;
-        atualizarPreviewCadastro(dataUrl);
-        feedback.style.color = "#10b981";
-        feedback.innerText = "Foto carregada! Clique em '+ Publicar'.";
-      };
-      img.src = evento.target.result;
-    };
-    leitor.readAsDataURL(arquivo);
+    try {
+      const selecionados = arquivos.slice(0, espacoRestante);
+      for (const arq of selecionados) {
+        const comprimida = await comprimirImagemArquivo(arq);
+        fotosReaisCadastro.push(comprimida);
+      }
+      inputArquivo.value = "";
+      renderizarGaleriaPreviewCadastro();
+      feedback.style.color = "#10b981";
+      feedback.innerText = `${fotosReaisCadastro.length} foto(s) real(is) anexada(s) ao anúncio!`;
+    } catch (erro) {
+      feedback.style.color = "#ef4444";
+      feedback.innerText = "Erro ao carregar foto: " + erro.message;
+    }
   });
 
   document.getElementById("form-cadastro-lote").addEventListener("submit", async (e) => {
@@ -994,15 +1071,23 @@ function criarFormularioCadastro() {
     }
 
     const titulo = document.getElementById("cad-titulo").value.trim();
+    const idioma = document.getElementById("cad-idioma").value;
     const modalidade = selectModalidade.value;
     const condicao = document.getElementById("cad-condicao").value.trim() || "NM";
     const lanceInicial = Number(document.getElementById("cad-lance").value);
     const precoCompreJa = Number(document.getElementById("cad-compre-ja").value);
-    const imagem = document.getElementById("cad-imagem").value.trim();
+    const imagemLink = document.getElementById("cad-imagem").value.trim();
 
-    if (!titulo || !imagem) {
+    // Monta lista unificada de fotos (API + fotos reais, sem duplicar)
+    const galeriaFotos = [];
+    if (imagemLink) galeriaFotos.push(imagemLink);
+    fotosReaisCadastro.forEach((f) => {
+      if (!galeriaFotos.includes(f)) galeriaFotos.push(f);
+    });
+
+    if (!titulo || galeriaFotos.length === 0) {
       feedback.style.color = "#ef4444";
-      feedback.innerText = "Preencha o nome da carta e a foto (API ou arquivo).";
+      feedback.innerText = "Preencha o nome da carta e adicione pelo menos uma foto (API ou foto real).";
       return;
     }
 
@@ -1023,9 +1108,11 @@ function criarFormularioCadastro() {
     try {
       await addDoc(collection(db, "lotes"), {
         titulo,
+        idioma,
         modalidade,
         condicao,
-        imagem,
+        imagem: galeriaFotos[0],
+        fotos: galeriaFotos,
         lanceAtual: valorBase,
         precoCompreJa: modalidade === "leilao" ? 0 : precoCompreJa,
         incrementoMinimo: valorBase >= 100 ? 10 : 5,
@@ -1042,10 +1129,11 @@ function criarFormularioCadastro() {
       document.getElementById("cad-compre-ja").value = "";
       inputImg.value = "";
       inputArquivo.value = "";
-      atualizarPreviewCadastro("");
+      fotosReaisCadastro = [];
+      renderizarGaleriaPreviewCadastro();
 
       feedback.style.color = "#10b981";
-      feedback.innerText = `"${titulo}" publicado com sucesso!`;
+      feedback.innerText = `"${titulo}" [${idioma}] publicado com ${galeriaFotos.length} foto(s)!`;
     } catch (erro) {
       feedback.style.color = "#ef4444";
       feedback.innerText = "Erro ao salvar: " + erro.message;
@@ -1163,7 +1251,7 @@ async function buscarCartasNaApi() {
     const cartas = lista.slice(0, 36);
 
     if (cartas.length === 0) {
-      resultadosApi.innerHTML = `<p style="color:#fbbf24;">Nenhuma carta encontrada para "${termoOriginal}". Você pode cadastrar manualmente tirando uma foto abaixo.</p>`;
+      resultadosApi.innerHTML = `<p style="color:#fbbf24;">Nenhuma carta encontrada para "${termoOriginal}". Você pode cadastrar manualmente tirando fotos abaixo.</p>`;
       return;
     }
 
@@ -1184,15 +1272,22 @@ async function buscarCartasNaApi() {
       div.querySelector(".btn-usar-carta").onclick = () => {
         const inputTitulo = document.getElementById("cad-titulo");
         const inputImg = document.getElementById("cad-imagem");
+        const selectIdiomaCad = document.getElementById("cad-idioma");
         const feedback = document.getElementById("cad-feedback");
 
-        if (inputTitulo) inputTitulo.value = `${carta.name} (${carta.id}) [${idiomaUsado.toUpperCase()}]`;
+        if (inputTitulo) inputTitulo.value = `${carta.name} (${carta.id})`;
         if (inputImg) inputImg.value = imgUrl;
-        atualizarPreviewCadastro(imgUrl);
+        if (selectIdiomaCad) {
+          const sigla = idiomaUsado.toUpperCase().slice(0, 2);
+          if ([...selectIdiomaCad.options].some((o) => o.value === sigla)) {
+            selectIdiomaCad.value = sigla;
+          }
+        }
+        renderizarGaleriaPreviewCadastro();
 
         if (feedback) {
           feedback.style.color = "#fbbf24";
-          feedback.innerText = `Carta "${carta.name}" selecionada! Clique em '+ Publicar'.`;
+          feedback.innerText = `Carta "${carta.name}" selecionada! Você pode anexar fotos reais da carta abaixo antes de publicar.`;
         }
         document.getElementById("secao-cadastro-lote")?.scrollIntoView({ behavior: "smooth" });
       };
@@ -1253,6 +1348,9 @@ function renderizarLotes() {
     const catStatus = normalizarCategoriaStatus(statusAtual);
     const badgeStatus = estiloBadgeStatus(statusAtual);
 
+    const listaFotos =
+      Array.isArray(lote.fotos) && lote.fotos.length > 0 ? lote.fotos : [lote.imagem];
+
     const card = document.createElement("div");
     card.className = "card-lote";
 
@@ -1298,19 +1396,55 @@ function renderizarLotes() {
            </div>`
         : "";
 
+    const miniaturasHtml =
+      listaFotos.length > 1
+        ? `<div style="display:flex; justify-content:center; gap:0.4rem; padding:0.45rem 0.5rem 0; background:#121214;">
+             ${listaFotos
+               .map(
+                 (fotoUrl, idx) => `
+                   <img
+                     src="${fotoUrl}"
+                     data-idx="${idx}"
+                     class="thumb-lote"
+                     title="${idx === 0 ? "Foto 1" : `Foto Real ${idx}`}"
+                     style="width:36px; height:48px; object-fit:cover; border-radius:5px; border:${idx === 0 ? "2px solid #10b981" : "1px solid #3f3f46"}; cursor:pointer; background:#18181b;"
+                   >
+                 `
+               )
+               .join("")}
+           </div>`
+        : "";
+
     card.innerHTML = `
-      <img src="${lote.imagem}" alt="${lote.titulo}">
+      <div style="position:relative;">
+        <img src="${listaFotos[0]}" alt="${lote.titulo}" class="img-principal-lote" title="Clique para ampliar" style="cursor:zoom-in;">
+        ${
+          listaFotos.length > 1
+            ? `<span style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.78); color:#fff; font-size:0.7rem; padding:0.15rem 0.45rem; border-radius:6px; border:1px solid #3f3f46;">📷 ${listaFotos.length} fotos</span>`
+            : ""
+        }
+      </div>
+      ${miniaturasHtml}
       <div class="card-corpo">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem; gap:0.4rem;">
-          <span class="badge-condicao" style="margin-bottom:0;">${lote.condicao}</span>
-          <span style="font-size:0.72rem; padding:0.15rem 0.45rem; border-radius:6px; background:#27272a; color:#d4d4d8;">
-            ${modalidade === "avulsa" ? "Venda Avulsa" : modalidade === "hibrido" ? "Leilão + Compre Já" : "Leilão"}
-          </span>
-          ${
-            ehAdminAtual
-              ? `<button type="button" class="btn-excluir-lote" title="Remover" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.9rem;">✕</button>`
-              : ""
-          }
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:0.45rem; gap:0.35rem;">
+          <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
+            <span class="badge-condicao" style="margin-bottom:0;">${lote.condicao}</span>
+            ${
+              lote.idioma
+                ? `<span style="font-size:0.72rem; font-weight:700; padding:0.15rem 0.45rem; border-radius:6px; background:#3b82f622; color:#60a5fa; border:1px solid #3b82f644;">🌐 ${lote.idioma}</span>`
+                : ""
+            }
+          </div>
+          <div style="display:flex; gap:0.35rem; align-items:center;">
+            <span style="font-size:0.72rem; padding:0.15rem 0.45rem; border-radius:6px; background:#27272a; color:#d4d4d8;">
+              ${modalidade === "avulsa" ? "Venda Avulsa" : modalidade === "hibrido" ? "Leilão + Compre Já" : "Leilão"}
+            </span>
+            ${
+              ehAdminAtual
+                ? `<button type="button" class="btn-excluir-lote" title="Remover" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.9rem;">✕</button>`
+                : ""
+            }
+          </div>
         </div>
         <h3>${lote.titulo}</h3>
         <div class="info-preco">
@@ -1330,6 +1464,25 @@ function renderizarLotes() {
         ${blocoAcoes}
       </div>
     `;
+
+    const imgPrincipal = card.querySelector(".img-principal-lote");
+    if (imgPrincipal) {
+      imgPrincipal.onclick = () => {
+        abrirZoomFoto(imgPrincipal.src, `${lote.titulo}${lote.idioma ? ` [${lote.idioma}]` : ""} — ${lote.condicao}`);
+      };
+    }
+
+    const thumbs = card.querySelectorAll(".thumb-lote");
+    thumbs.forEach((thumb) => {
+      thumb.onclick = () => {
+        const idx = Number(thumb.getAttribute("data-idx"));
+        if (imgPrincipal && listaFotos[idx]) {
+          imgPrincipal.src = listaFotos[idx];
+        }
+        thumbs.forEach((t) => (t.style.border = "1px solid #3f3f46"));
+        thumb.style.border = "2px solid #10b981";
+      };
+    });
 
     const btnExcluir = card.querySelector(".btn-excluir-lote");
     if (btnExcluir) {

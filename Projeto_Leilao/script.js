@@ -191,6 +191,126 @@ function exigirCompradorVerificado() {
   return true;
 }
 
+let carrinho = [];
+
+function adicionarCarrinho(lote, valor) {
+  if (!exigirCompradorVerificado()) return;
+  if (carrinho.some((item) => item.id === lote.id)) {
+    alert("Essa carta já está no carrinho.");
+    abrirCarrinho();
+    return;
+  }
+  carrinho.push({
+    id: lote.id,
+    titulo: lote.titulo,
+    preco: Number(valor || lote.precoCompreJa || lote.lanceAtual || 0),
+    imagem: Array.isArray(lote.fotos) && lote.fotos.length ? lote.fotos[0] : lote.imagem
+  });
+  atualizarBadgeCarrinho();
+  abrirCarrinho();
+}
+
+function removerCarrinho(id) {
+  carrinho = carrinho.filter((item) => item.id !== id);
+  atualizarBadgeCarrinho();
+  renderizarCarrinho();
+}
+
+function criarBotaoCarrinho() {
+  if (document.getElementById("btn-carrinho-flutuante")) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "btn-carrinho-flutuante";
+  btn.style.cssText =
+    "position:fixed; right:1.2rem; bottom:1.2rem; z-index:1050; padding:0.8rem 1.1rem; border-radius:999px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;";
+  btn.innerHTML = `🛒 Carrinho (<span id="badge-carrinho">0</span>)`;
+  btn.onclick = () => abrirCarrinho();
+  document.body.appendChild(btn);
+}
+
+function atualizarBadgeCarrinho() {
+  criarBotaoCarrinho();
+  const badge = document.getElementById("badge-carrinho");
+  if (badge) badge.innerText = String(carrinho.length);
+}
+
+function criarModalCarrinho() {
+  if (document.getElementById("modal-carrinho")) return;
+  const modalCar = document.createElement("div");
+  modalCar.id = "modal-carrinho";
+  modalCar.className = "escondido";
+  modalCar.style.cssText =
+    "position:fixed; inset:0; background:rgba(0,0,0,0.82); display:flex; align-items:center; justify-content:center; padding:1rem; z-index:1150;";
+  modalCar.innerHTML = `
+    <div style="background:#18181b; border:1px solid #323238; border-radius:14px; padding:1.3rem; width:100%; max-width:520px; color:#fff; position:relative;">
+      <button type="button" id="fechar-carrinho" style="position:absolute; top:0.8rem; right:0.8rem; background:none; border:none; color:#a8a8b3; font-size:1.2rem; cursor:pointer;">✕</button>
+      <h3 style="margin:0 0 0.8rem;">🛒 Seu Carrinho</h3>
+      <div id="itens-carrinho" style="display:grid; gap:0.55rem; margin-bottom:0.9rem;"></div>
+      <div id="cliente-carrinho" style="padding:0.75rem; border-radius:8px; border:1px solid #323238; background:#121214; margin-bottom:0.9rem; font-size:0.85rem;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.9rem;">
+        <span>Total:</span>
+        <strong id="total-carrinho" style="font-size:1.2rem; color:#10b981;">R$ 0,00</strong>
+      </div>
+      <button type="button" id="btn-finalizar-carrinho" style="width:100%; padding:0.8rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;">
+        ✅ Fechar Pedido
+      </button>
+    </div>
+  `;
+  document.body.appendChild(modalCar);
+
+  document.getElementById("fechar-carrinho").onclick = () => modalCar.classList.add("escondido");
+  document.getElementById("btn-finalizar-carrinho").onclick = () => {
+    if (!exigirCompradorVerificado()) return;
+    if (!carrinho.length) return alert("Carrinho vazio.");
+    const total = carrinho.reduce((s, i) => s + Number(i.preco || 0), 0);
+    const titulo = carrinho.length === 1 ? carrinho[0].titulo : `${carrinho.length} cartas no carrinho`;
+    modalCar.classList.add("escondido");
+    abrirCheckout({ id: carrinho[0].id, titulo }, total);
+  };
+}
+
+function renderizarCarrinho() {
+  const lista = document.getElementById("itens-carrinho");
+  const cliente = document.getElementById("cliente-carrinho");
+  const totalEl = document.getElementById("total-carrinho");
+  if (!lista || !cliente || !totalEl) return;
+
+  lista.innerHTML = carrinho.length
+    ? ""
+    : `<p style="color:#a8a8b3; font-size:0.88rem;">Nenhuma carta adicionada.</p>`;
+
+  carrinho.forEach((item) => {
+    const div = document.createElement("div");
+    div.style.cssText =
+      "display:flex; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.55rem; border-radius:8px; background:#121214; border:1px solid #27272a;";
+    div.innerHTML = `
+      <div style="display:flex; align-items:center; gap:0.6rem;">
+        <img src="${item.imagem}" alt="${item.titulo}" style="width:36px; height:48px; object-fit:cover; border-radius:4px;">
+        <span style="font-size:0.88rem; font-weight:600;">${item.titulo}</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.5rem;">
+        <strong style="color:#10b981;">${formatarMoeda(item.preco)}</strong>
+        <button type="button" data-del="${item.id}" style="background:#27272a; border:none; color:#f87171; border-radius:6px; padding:0.25rem 0.5rem; cursor:pointer;">✕</button>
+      </div>
+    `;
+    div.querySelector("[data-del]").onclick = () => removerCarrinho(item.id);
+    lista.appendChild(div);
+  });
+
+  cliente.innerHTML = perfilEstaCompleto(perfilUsuario)
+    ? `<strong>Comprador:</strong> ${perfilUsuario.nomeCompleto}<br><strong>Endereço:</strong> ${perfilUsuario.logradouro}, ${perfilUsuario.numero} - ${perfilUsuario.bairro}, ${perfilUsuario.cidade}/${perfilUsuario.uf} (${perfilUsuario.cep})`
+    : `<span style="color:#fbbf24;">⚠️ Complete seu cadastro (Nome e Endereço) para fechar o pedido.</span>`;
+
+  const total = carrinho.reduce((s, i) => s + Number(i.preco || 0), 0);
+  totalEl.innerText = formatarMoeda(total);
+}
+
+function abrirCarrinho() {
+  criarModalCarrinho();
+  renderizarCarrinho();
+  document.getElementById("modal-carrinho").classList.remove("escondido");
+}
+
 function normalizarCategoriaStatus(statusBruto) {
   const s = String(statusBruto || "Aguardando pagamento").toLowerCase();
   if (s.includes("enviado")) return "enviado";
@@ -1376,16 +1496,16 @@ function renderizarLotes() {
           : `<button type="button" class="btn-lance" disabled>${temComprador ? `Encerrado (${statusAtual})` : "Leilão Encerrado"}</button>`;
     } else if (modalidade === "avulsa") {
       blocoAcoes = `
-        <button type="button" class="btn-comprar-agora" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#3b82f6; color:#fff; font-weight:800; cursor:pointer;">
-          🛒 Comprar Agora (${formatarMoeda(lote.precoCompreJa || lote.lanceAtual)})
+        <button type="button" class="btn-add-carrinho" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;">
+          🛒 Adicionar ao Carrinho (${formatarMoeda(lote.precoCompreJa || lote.lanceAtual)})
         </button>
       `;
     } else if (modalidade === "hibrido") {
       blocoAcoes = `
         <div style="display:grid; gap:0.5rem;">
           <button type="button" class="btn-lance">Dar Lance (+R$ ${lote.incrementoMinimo})</button>
-          <button type="button" class="btn-comprar-agora" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #3b82f6; background:#3b82f622; color:#60a5fa; font-weight:700; cursor:pointer;">
-            🛒 Compre Já (${formatarMoeda(lote.precoCompreJa)})
+          <button type="button" class="btn-add-carrinho" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #10b981; background:#10b98122; color:#34d399; font-weight:700; cursor:pointer;">
+            🛒 Adicionar ao Carrinho (${formatarMoeda(lote.precoCompreJa)})
           </button>
         </div>
       `;
@@ -1504,9 +1624,10 @@ function renderizarLotes() {
       btnLance.onclick = () => abrirModalLance(lote.id);
     }
 
-    const btnComprarAgora = card.querySelector(".btn-comprar-agora");
-    if (btnComprarAgora && !encerrado) {
-      btnComprarAgora.onclick = () => abrirCheckout(lote, lote.precoCompreJa || lote.lanceAtual);
+    const btnAddCarrinho = card.querySelector(".btn-add-carrinho");
+    if (btnAddCarrinho && !encerrado) {
+      btnAddCarrinho.onclick = () =>
+        adicionarCarrinho(lote, lote.precoCompreJa || lote.lanceAtual);
     }
 
     const btnPagarVencedor = card.querySelector(".btn-pagar-vencedor");
@@ -1617,4 +1738,5 @@ setInterval(() => {
 criarPainelConta();
 configurarSeletorIdioma();
 criarFormularioCadastro();
+atualizarBadgeCarrinho();
 escutarLotesTempoReal();

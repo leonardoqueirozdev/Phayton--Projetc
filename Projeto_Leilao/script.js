@@ -1,4 +1,3 @@
-const API_BASE_URL = "https://api.pokemontcg.io/v2/cards";
 const DURACAO_24H = 24 * 60 * 60 * 1000;
 
 let lotes = [
@@ -35,7 +34,25 @@ const modal = document.getElementById("modal-lance");
 const fecharModal = document.getElementById("fechar-modal");
 const formLance = document.getElementById("form-lance");
 
-// Cria dinamicamente o formulário de cadastro de lote logo acima do grid de lotes
+// Injeta o seletor de idioma (EN / PT / JA) ao lado do campo de busca
+function configurarSeletorIdioma() {
+  if (!inputBusca || document.getElementById("idioma-busca")) return;
+
+  inputBusca.placeholder = "Nome ou número (ex: Pikachu, 25, Charizard 4)...";
+
+  const select = document.createElement("select");
+  select.id = "idioma-busca";
+  select.style.cssText =
+    "padding: 0.75rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #fff; font-size: 0.95rem;";
+  select.innerHTML = `
+    <option value="en">🇺🇸 Inglês (EN)</option>
+    <option value="pt">🇧🇷 Português (PT)</option>
+    <option value="ja">🇯🇵 Japonês (JA)</option>
+  `;
+
+  inputBusca.parentNode.insertBefore(select, btnBuscarApi);
+}
+
 function criarFormularioCadastro() {
   if (document.getElementById("secao-cadastro-lote")) return;
 
@@ -99,60 +116,105 @@ function criarFormularioCadastro() {
   });
 }
 
+// Interpreta se o usuário digitou nome, número (ex: 025 ou 4/102) ou ambos
+function montarUrlBusca(termoBruto, idioma) {
+  const baseUrl = `https://api.tcgdex.net/v2/${idioma}/cards`;
+  const tokens = termoBruto.split(/\s+/).filter(Boolean);
+
+  let numero = "";
+  const palavrasNome = [];
+
+  tokens.forEach((token) => {
+    // Detecta padrões como "025", "25", "4/102", "sv01-025" ou "#25"
+    const limpo = token.replace(/^#/, "");
+    if (/^\d+(\/\d+)?$/.test(limpo)) {
+      numero = limpo.split("/")[0]; // Pega o número da carta antes da barra
+    } else {
+      palavrasNome.push(token);
+    }
+  });
+
+  const params = new URLSearchParams();
+  if (palavrasNome.length > 0) {
+    params.set("name", palavrasNome.join(" "));
+  }
+  if (numero) {
+    // Busca tanto exato quanto sem zeros à esquerda (ex: "025" e "25")
+    params.set("localId", numero);
+  }
+
+  return { url: `${baseUrl}?${params.toString()}`, numero, nomeBuscado: palavrasNome.join(" ") };
+}
+
 async function buscarCartasNaApi() {
   if (!inputBusca || !resultadosApi) return;
 
   const termo = inputBusca.value.trim();
+  const idioma = document.getElementById("idioma-busca")?.value || "en";
+
   if (!termo) {
-    resultadosApi.innerHTML = `<p style="color:#fbbf24;">Digite o nome de uma carta para buscar (ex: Pikachu, Mewtwo).</p>`;
+    resultadosApi.innerHTML = `<p style="color:#fbbf24;">Digite o nome da carta, o número (ex: 25 ou 4/102), ou os dois juntos.</p>`;
     return;
   }
 
-  resultadosApi.innerHTML = `<p style="color:#a8a8b3;">Buscando "${termo}" na API...</p>`;
+  resultadosApi.innerHTML = `<p style="color:#a8a8b3;">Buscando "${termo}" (${idioma.toUpperCase()})...</p>`;
 
   try {
-    const query = encodeURIComponent(`name:*${termo}*`);
-    const url = `${API_BASE_URL}?q=${query}&pageSize=12`;
-
+    const { url, numero, nomeBuscado } = montarUrlBusca(termo, idioma);
     const resposta = await fetch(url);
     if (!resposta.ok) {
       throw new Error(`Erro HTTP ${resposta.status}`);
     }
 
-    const json = await resposta.json();
-    const cartas = json.data || [];
+    let lista = await resposta.json();
+    lista = Array.isArray(lista) ? lista : [];
+
+    // Se buscou número com zeros à esquerda (ex: 025) e veio vazio, tenta sem zeros (25)
+    if (lista.length === 0 && numero && /^0+\d+$/.test(numero)) {
+      const semZeros = String(Number(numero));
+      const paramsAlt = new URLSearchParams();
+      if (nomeBuscado) paramsAlt.set("name", nomeBuscado);
+      paramsAlt.set("localId", semZeros);
+      const respAlt = await fetch(`https://api.tcgdex.net/v2/${idioma}/cards?${paramsAlt.toString()}`);
+      if (respAlt.ok) {
+        const listaAlt = await respAlt.json();
+        if (Array.isArray(listaAlt)) lista = listaAlt;
+      }
+    }
+
+    // Prioriza cartas que possuem imagem disponível
+    const cartas = lista.filter((c) => c.image).slice(0, 36);
 
     if (cartas.length === 0) {
-      resultadosApi.innerHTML = `<p style="color:#fbbf24;">Nenhuma carta encontrada para "${termo}". Tente em inglês (ex: Pikachu, Charizard).</p>`;
+      resultadosApi.innerHTML = `<p style="color:#fbbf24;">Nenhuma carta com imagem encontrada para "${termo}" em ${idioma.toUpperCase()}. Tente outro idioma no seletor ao lado!</p>`;
       return;
     }
 
-    renderizarResultadosApi(cartas);
+    renderizarResultadosApi(cartas, idioma);
   } catch (erro) {
-    console.error("Erro na busca da API:", erro);
+    console.error("Erro na busca:", erro);
     resultadosApi.innerHTML = `
       <p style="color:#ef4444;">
-        Não foi possível carregar da API agora (${erro.message}). Você ainda pode colar o link da imagem no formulário abaixo e publicar o lote!
+        Falha ao buscar agora (${erro.message}). Você ainda pode colar o link da imagem no cadastro abaixo!
       </p>
     `;
   }
 }
 
-function renderizarResultadosApi(cartas) {
+function renderizarResultadosApi(cartas, idioma) {
   resultadosApi.innerHTML = "";
 
   cartas.forEach((carta) => {
-    const imgUrl = (carta.images && (carta.images.large || carta.images.small)) || "";
-    const setNome = (carta.set && carta.set.name) || "Set desconhecido";
-    const numero = carta.number || "";
+    const imgUrl = `${carta.image}/high.webp`;
+    const codigoCard = `${carta.id || ""} • #${carta.localId || "?"}`;
 
     const div = document.createElement("div");
     div.className = "card-api";
     div.innerHTML = `
-      <img src="${imgUrl}" alt="${carta.name}">
+      <img src="${imgUrl}" alt="${carta.name}" loading="lazy">
       <div>
         <p>${carta.name}</p>
-        <small>${setNome} (#${numero})</small>
+        <small>${codigoCard} [${idioma.toUpperCase()}]</small>
       </div>
       <button type="button" class="btn-usar-carta">Usar no Cadastro</button>
     `;
@@ -160,7 +222,7 @@ function renderizarResultadosApi(cartas) {
     div.querySelector(".btn-usar-carta").onclick = () => {
       const inputTitulo = document.getElementById("cad-titulo");
       const inputImg = document.getElementById("cad-imagem");
-      if (inputTitulo) inputTitulo.value = `${carta.name} — ${setNome}`;
+      if (inputTitulo) inputTitulo.value = `${carta.name} (${carta.id}) [${idioma.toUpperCase()}]`;
       if (inputImg) inputImg.value = imgUrl;
       document.getElementById("secao-cadastro-lote")?.scrollIntoView({ behavior: "smooth" });
     };
@@ -297,5 +359,6 @@ setInterval(() => {
   });
 }, 1000);
 
+configurarSeletorIdioma();
 criarFormularioCadastro();
 renderizarLotes();

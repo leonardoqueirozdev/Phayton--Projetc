@@ -3,52 +3,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Leilão TCG — Rumo ao Chile</title>
+  <title>Leilão Pokémon TCG — Vitrine Oficial</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>⚡ Leilão Oficial TCG</h1>
-    <p>Lances em tempo real • Regra Anti-Snipe ativa (+2 min nos últimos momentos)</p>
+  <header style="max-width: 1100px; margin: 1.5rem auto 0; padding: 0 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="margin: 0; font-size: 1.6rem;">⚡ Leilão Pokémon TCG</h1>
+      <p style="margin: 0.25rem 0 0; color: #a8a8b3; font-size: 0.9rem;">Lances em tempo real • Cadastro verificado com CPF e endereço</p>
+    </div>
   </header>
 
-  <main>
-    <section class="painel-rapido">
-      <h2>🔎 Buscar Carta na API e Criar Lote (24h)</h2>
-      <div class="barra-busca">
-        <input type="text" id="busca-carta" placeholder="Digite o nome em inglês (ex: Mewtwo, Psyduck, Charizard)...">
-        <button type="button" id="btn-buscar-api" class="btn-confirmar">Buscar Cartas</button>
+  <main style="max-width: 1100px; margin: 1rem auto 3rem; padding: 0 1rem;">
+    <!-- Busca de Cartas na API TCGdex -->
+    <section class="painel-rapido" style="margin-bottom: 1.5rem;">
+      <h2>🔍 Buscar Carta na API (TCGdex)</h2>
+      <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+        <input
+          type="text"
+          id="busca-carta"
+          placeholder="Nome, número (ex: 02/102) ou charizard ex..."
+          style="flex: 1; min-width: 220px; padding: 0.75rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #fff;"
+        >
+        <button type="button" id="btn-buscar-api" class="btn-confirmar" style="padding: 0.75rem 1.2rem;">
+          Buscar Carta
+        </button>
       </div>
-      <div id="resultados-api" class="resultados-api"></div>
+      <div id="resultados-api" style="margin-top: 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.85rem;"></div>
     </section>
 
-    <div id="grid-lotes" class="grid-lotes"></div>
+    <!-- Vitrine dos Lotes Ativos (o formulário Admin é inserido logo acima pelo script.js) -->
+    <section>
+      <h2 style="margin-bottom: 1rem;">🔥 Lotes em Leilão</h2>
+      <div id="grid-lotes" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.25rem;"></div>
+    </section>
   </main>
 
-  <!-- Modal para dar lance -->
-  <div id="modal-lance" class="modal escondido">
-    <div class="modal-conteudo">
-      <span id="fechar-modal" class="fechar">&times;</span>
-      <h2 id="modal-titulo">Dar Lance</h2>
-      <p id="modal-info-atual"></p>
+  <!-- Modal para Dar Lance -->
+  <div id="modal-lance" class="escondido" style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 1000;">
+    <div style="background: #18181b; border: 1px solid #323238; border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 420px; color: #fff; position: relative;">
+      <button type="button" id="fechar-modal" style="position: absolute; top: 0.9rem; right: 0.9rem; background: none; border: none; color: #a8a8b3; font-size: 1.2rem; cursor: pointer;">✕</button>
+      <h3 id="modal-titulo" style="margin-top: 0;">Dar Lance</h3>
+      <p id="modal-info-atual" style="font-size: 0.85rem; color: #fbbf24; margin-bottom: 1rem;"></p>
 
-      <form id="form-lance">
+      <form id="form-lance" style="display: grid; gap: 0.85rem;">
         <input type="hidden" id="lote-id">
-        
-        <label for="nome-comprador">Seu Nome ou Apelido:</label>
-        <input type="text" id="nome-comprador" placeholder="Ex: João Colecionador" required>
-
-        <label for="whatsapp-comprador">Seu WhatsApp (para fechamento):</label>
-        <input type="tel" id="whatsapp-comprador" placeholder="Ex: (71) 99999-9999" required>
-
-        <label for="valor-lance">Valor do seu lance (R$):</label>
-        <input type="number" id="valor-lance" step="1" required>
-
-        <button type="submit" class="btn-confirmar">Confirmar Lance</button>
+        <div>
+          <label for="nome-comprador" style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">Licitante Verificado</label>
+          <input type="text" id="nome-comprador" readonly style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #a8a8b3;">
+        </div>
+        <div>
+          <label for="whatsapp-comprador" style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">WhatsApp Verificado</label>
+          <input type="text" id="whatsapp-comprador" readonly style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #a8a8b3;">
+        </div>
+        <div>
+          <label for="valor-lance" style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">Seu Lance (R$) *</label>
+          <input type="number" id="valor-lance" step="1" required style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #fff; font-weight: 700;">
+        </div>
+        <button type="submit" class="btn-confirmar" style="padding: 0.75rem; font-weight: 700;">Confirmar Lance</button>
       </form>
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>

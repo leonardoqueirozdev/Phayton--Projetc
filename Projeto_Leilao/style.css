@@ -306,3 +306,6 @@ form input {
   font-weight: bold;
   cursor: pointer;
 }
+.escondido {
+  display: none !important;
+}

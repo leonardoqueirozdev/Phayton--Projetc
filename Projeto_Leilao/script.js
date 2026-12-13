@@ -190,7 +190,7 @@ function criarPainelConta() {
 
     <!-- Painel Exclusivo do Admin -->
     <div id="box-admin-compradores" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
-      <h3 style="margin-bottom:0.5rem; font-size:1rem; color:#f59e0b;">Controle Admin — Usuários Cadastrados e Vencedores</h3>
+      <h3 style="margin-bottom:0.5rem; font-size:1rem; color:#f59e0b;">Controle Admin — Vencedores, Lotes e Cadastros</h3>
       <div id="lista-admin-compradores" style="font-size:0.85rem; display:grid; gap:0.5rem;"></div>
     </div>
   `;
@@ -328,18 +328,82 @@ function criarPainelConta() {
 async function carregarListaCompradoresAdmin() {
   const container = document.getElementById("lista-admin-compradores");
   if (!container || !ehAdminAtual) return;
-  container.innerHTML = "Carregando cadastros...";
+  container.innerHTML = "Carregando dados administrativos...";
 
   try {
-    const snap = await getDocs(collection(db, "usuarios"));
-    if (snap.empty) {
-      container.innerHTML = "<p>Nenhum comprador cadastrado ainda.</p>";
+    const [snapUsuarios, snapLotes] = await Promise.all([
+      getDocs(collection(db, "usuarios")),
+      getDocs(collection(db, "lotes"))
+    ]);
+
+    const usuariosPorUid = {};
+    snapUsuarios.forEach((docSnap) => {
+      usuariosPorUid[docSnap.id] = docSnap.data();
+    });
+
+    container.innerHTML = "";
+
+    // Seção 1: Controle de Lotes, Vencedores e Status Pós-Leilão
+    const tituloLotes = document.createElement("h4");
+    tituloLotes.style.cssText = "margin: 0.25rem 0; color: #fbbf24;";
+    tituloLotes.innerText = "📦 Lotes, Vencedores e Status Pós-Leilão";
+    container.appendChild(tituloLotes);
+
+    if (snapLotes.empty) {
+      container.innerHTML += "<p>Nenhum lote cadastrado.</p>";
+    } else {
+      snapLotes.forEach((docSnap) => {
+        const lote = { id: docSnap.id, ...docSnap.data() };
+        const vencedor = lote.ultimoLicitanteUid ? usuariosPorUid[lote.ultimoLicitanteUid] : null;
+        const statusAtual = lote.statusPagamento || "Aguardando pagamento";
+
+        const cardLote = document.createElement("div");
+        cardLote.style.cssText =
+          "padding:0.7rem; border-radius:8px; border:1px solid #323238; background:#121214; display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.75rem; align-items:center;";
+
+        cardLote.innerHTML = `
+          <div>
+            <strong>${lote.titulo}</strong> — Lance: <strong>R$ ${Number(lote.lanceAtual || 0).toFixed(2).replace(".", ",")}</strong><br>
+            Líder/Vencedor: <strong>${vencedor ? vencedor.nomeCompleto : lote.ultimoLicitante || "Nenhum"}</strong>
+            ${
+              vencedor
+                ? `<br>WhatsApp: <strong>${vencedor.whatsapp || "-"}</strong> | CPF: <strong>${vencedor.cpf || "-"}</strong><br>
+                   Entrega: ${vencedor.logradouro || ""}, ${vencedor.numero || ""} ${vencedor.complemento ? "- " + vencedor.complemento : ""} — ${vencedor.bairro || ""}, ${vencedor.cidade || ""}/${vencedor.uf || ""} (${vencedor.cep || "-"})`
+                : ""
+            }
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#a8a8b3; margin-bottom:0.2rem;">Status do Acerto</label>
+            <select class="select-status-lote" style="padding:0.45rem; border-radius:6px; border:1px solid #323238; background:#18181b; color:#fff;">
+              <option value="Aguardando pagamento" ${statusAtual === "Aguardando pagamento" ? "selected" : ""}>Aguardando pagamento</option>
+              <option value="Pago" ${statusAtual === "Pago" ? "selected" : ""}>Pago</option>
+              <option value="Enviado" ${statusAtual === "Enviado" ? "selected" : ""}>Enviado</option>
+            </select>
+          </div>
+        `;
+
+        cardLote.querySelector(".select-status-lote").onchange = async (e) => {
+          const novoStatus = e.target.value;
+          await updateDoc(doc(db, "lotes", lote.id), { statusPagamento: novoStatus });
+        };
+
+        container.appendChild(cardLote);
+      });
+    }
+
+    // Seção 2: Todos os Usuários Cadastrados
+    const tituloUsers = document.createElement("h4");
+    tituloUsers.style.cssText = "margin: 0.75rem 0 0.25rem; color: #fbbf24;";
+    tituloUsers.innerText = "👤 Usuários Cadastrados";
+    container.appendChild(tituloUsers);
+
+    const listaUsers = Object.values(usuariosPorUid);
+    if (listaUsers.length === 0) {
+      container.innerHTML += "<p>Nenhum comprador cadastrado ainda.</p>";
       return;
     }
 
-    container.innerHTML = "";
-    snap.forEach((docSnap) => {
-      const u = docSnap.data();
+    listaUsers.forEach((u) => {
       const item = document.createElement("div");
       item.style.cssText =
         "padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214;";
@@ -452,9 +516,16 @@ function configurarSeletorIdioma() {
   select.style.cssText =
     "padding: 0.75rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #fff; font-size: 0.95rem;";
   select.innerHTML = `
-    <option value="en">🇺🇸 Inglês (EN)</option>
-    <option value="pt">🇧🇷 Português (PT)</option>
-    <option value="ja">🇯🇵 Japonês (JA)</option>
+    <option value="en">Inglês (EN)</option>
+    <option value="pt">Português (PT)</option>
+    <option value="ja">Japonês (JA)</option>
+    <option value="fr">Francês (FR)</option>
+    <option value="es">Espanhol (ES)</option>
+    <option value="de">Alemão (DE)</option>
+    <option value="it">Italiano (IT)</option>
+    <option value="ko">Coreano (KO)</option>
+    <option value="zh-tw">Chinês Tradicional (ZH-TW)</option>
+    <option value="zh-cn">Chinês Simplificado (ZH-CN)</option>
   `;
 
   inputBusca.parentNode.insertBefore(select, btnBuscarApi);
@@ -576,6 +647,7 @@ function criarFormularioCadastro() {
         incrementoMinimo: lanceInicial >= 100 ? 10 : 5,
         ultimoLicitante: "Nenhum lance ainda",
         ultimoLicitanteUid: "",
+        statusPagamento: "Aguardando pagamento",
         criadoEm: Date.now(),
         fimEm: Date.now() + DURACAO_24H
       });

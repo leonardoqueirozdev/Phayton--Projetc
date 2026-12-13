@@ -21,6 +21,21 @@ import {
   orderBy
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+// =========================================================================
+// CONFIGURAÇÕES DE PAGAMENTO (PREENCHA COM SEUS DADOS REAIS)
+// =========================================================================
+const CONFIG_PAGAMENTO = {
+  // Pode ser seu CPF (só números), e-mail, telefone (+5571999999999) ou chave aleatória
+  chavePix: "+5571981968180",
+  // Máximo 25 caracteres, sem acentos
+  nomeRecebedorPix: "LEONARDO Q B GOMES",
+  // Máximo 15 caracteres, sem acentos
+  cidadeRecebedorPix: "SALVADOR",
+  // Cole aqui seu link de cobrança do Cartão (InfinitePay, Mercado Pago, etc.)
+  linkCartaoCredito: "https://link.infinitepay.io/seu-usuario"
+};
+// =========================================================================
+
 const firebaseConfig = {
   apiKey: "AIzaSyCU9YIZGO7CGSm-KHGfmeK_BlXuiLQjX-g",
   authDomain: "leilao-tcg.firebaseapp.com",
@@ -43,6 +58,69 @@ let perfilUsuario = null;
 let ehAdminAtual = false;
 let lotes = [];
 let loteSelecionadoId = null;
+let loteCheckoutAtual = null;
+let valorCheckoutAtual = 0;
+
+// --- Gerador Oficial de Payload Pix (EMV / CRC16) ---
+function calcularCRC16(payload) {
+  let crc = 0xffff;
+  for (let i = 0; i < payload.length; i++) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = (crc << 1) ^ 0x1021;
+      } else {
+        crc <<= 1;
+      }
+    }
+  }
+  return (crc & 0xffff).toString(16).toUpperCase().padStart(4, "0");
+}
+
+function campoEMV(id, valor) {
+  const tamanho = String(valor.length).padStart(2, "0");
+  return `${id}${tamanho}${valor}`;
+}
+
+function gerarPayloadPix({ chave, nome, cidade, valor, txid = "LEILAOTCG" }) {
+  const nomeLimpo = String(nome || "LOJA TCG")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .slice(0, 25);
+
+  const cidadeLimpa = String(cidade || "SALVADOR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .slice(0, 15);
+
+  const txidLimpo = String(txid)
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase()
+    .slice(0, 20) || "LEILAOTCG";
+
+  const valorFormatado = Number(valor).toFixed(2);
+
+  const gui = campoEMV("00", "br.gov.bcb.pix");
+  const chaveCampo = campoEMV("01", String(chave).trim());
+  const merchantAccount = campoEMV("26", gui + chaveCampo);
+  const additionalData = campoEMV("62", campoEMV("05", txidLimpo));
+
+  const semCrc =
+    campoEMV("00", "01") +
+    merchantAccount +
+    campoEMV("52", "0000") +
+    campoEMV("53", "986") +
+    campoEMV("54", valorFormatado) +
+    campoEMV("58", "BR") +
+    campoEMV("59", nomeLimpo) +
+    campoEMV("60", cidadeLimpa) +
+    additionalData +
+    "6304";
+
+  return semCrc + calcularCRC16(semCrc);
+}
 
 // --- Validação matemática de CPF ---
 function validarCPF(cpfBruto) {
@@ -75,6 +153,10 @@ function formatarCEP(valor) {
   return d.replace(/(\d{5})(\d)/, "$1-$2");
 }
 
+function formatarMoeda(valor) {
+  return `R$ ${Number(valor || 0).toFixed(2).replace(".", ",")}`;
+}
+
 function primeiroNome(nomeCompleto) {
   const partes = String(nomeCompleto || "").trim().split(/\s+/).filter(Boolean);
   return partes[0] || "Comprador";
@@ -94,7 +176,25 @@ function perfilEstaCompleto(perfil) {
   );
 }
 
-// --- Painel de Conta, Cadastro Completo e ViaCEP ---
+function exigirCompradorVerificado() {
+  if (!usuarioAtual) {
+    alert("Você precisa entrar ou criar uma conta antes de continuar.");
+    document.getElementById("box-auth").style.display = "block";
+    document.getElementById("painel-conta-leilao")?.scrollIntoView({ behavior: "smooth" });
+    return false;
+  }
+
+  if (!perfilEstaCompleto(perfilUsuario)) {
+    alert("Complete seu cadastro (Nome Completo, CPF e Endereço) antes de dar lances ou comprar.");
+    document.getElementById("form-perfil-comprador").style.display = "block";
+    document.getElementById("painel-conta-leilao")?.scrollIntoView({ behavior: "smooth" });
+    return false;
+  }
+
+  return true;
+}
+
+// --- Painel de Conta, Cadastro Completo, ViaCEP e Admin ---
 function criarPainelConta() {
   if (document.getElementById("painel-conta-leilao")) return;
 
@@ -113,7 +213,7 @@ function criarPainelConta() {
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
         <button type="button" id="btn-abrir-auth" style="padding:0.55rem 0.9rem; border-radius:8px; border:1px solid #52525b; background:#27272a; color:#fff; cursor:pointer;">Entrar / Criar Conta</button>
         <button type="button" id="btn-abrir-perfil" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:1px solid #52525b; background:#27272a; color:#fff; cursor:pointer;">Meus Dados (CPF / Endereço)</button>
-        <button type="button" id="btn-abrir-admin" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:none; background:#f59e0b; color:#111; font-weight:700; cursor:pointer;">Painel Admin (Compradores)</button>
+        <button type="button" id="btn-abrir-admin" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:none; background:#f59e0b; color:#111; font-weight:700; cursor:pointer;">Painel Admin (Vendas & Compradores)</button>
         <button type="button" id="btn-sair-conta" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:1px solid #ef4444; background:transparent; color:#ef4444; cursor:pointer;">Sair</button>
       </div>
     </div>
@@ -139,7 +239,7 @@ function criarPainelConta() {
 
     <!-- Formulário de Dados Obrigatórios do Comprador -->
     <form id="form-perfil-comprador" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
-      <h3 style="margin-bottom:0.6rem; font-size:1rem;">Dados Obrigatórios para Participar do Leilão</h3>
+      <h3 style="margin-bottom:0.6rem; font-size:1rem;">Dados Obrigatórios para Participar (Leilão ou Compra Direta)</h3>
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:0.75rem;">
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">Nome Completo *</label>
@@ -190,7 +290,7 @@ function criarPainelConta() {
 
     <!-- Painel Exclusivo do Admin -->
     <div id="box-admin-compradores" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
-      <h3 style="margin-bottom:0.5rem; font-size:1rem; color:#f59e0b;">Controle Admin — Vencedores, Lotes e Cadastros</h3>
+      <h3 style="margin-bottom:0.5rem; font-size:1rem; color:#f59e0b;">Controle Admin — Vendas, Lotes e Compradores</h3>
       <div id="lista-admin-compradores" style="font-size:0.85rem; display:grid; gap:0.5rem;"></div>
     </div>
   `;
@@ -255,7 +355,6 @@ function criarPainelConta() {
     }
   };
 
-  // Máscaras e ViaCEP automático
   const inputCpf = document.getElementById("perf-cpf");
   inputCpf.addEventListener("input", () => {
     inputCpf.value = formatarCPF(inputCpf.value);
@@ -316,13 +415,169 @@ function criarPainelConta() {
       await setDoc(doc(db, "usuarios", usuarioAtual.uid), dadosPerfil, { merge: true });
       perfilUsuario = dadosPerfil;
       fb.style.color = "#10b981";
-      fb.innerText = "Cadastro salvo com segurança! Você já está liberado para dar lances.";
+      fb.innerText = "Cadastro salvo com segurança! Você já está liberado para dar lances e comprar.";
       atualizarEstadoVisualConta();
     } catch (erro) {
       fb.style.color = "#ef4444";
       fb.innerText = "Erro ao salvar no Firestore: " + erro.message;
     }
   };
+}
+
+// --- Modal de Checkout (Pix + Cartão de Crédito) ---
+function criarModalCheckout() {
+  if (document.getElementById("modal-checkout")) return;
+
+  const modalEl = document.createElement("div");
+  modalEl.id = "modal-checkout";
+  modalEl.className = "escondido";
+  modalEl.style.cssText =
+    "position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 1100; overflow-y: auto;";
+
+  modalEl.innerHTML = `
+    <div style="background: #18181b; border: 1px solid #323238; border-radius: 14px; padding: 1.4rem; width: 100%; max-width: 470px; color: #fff; position: relative;">
+      <button type="button" id="fechar-checkout" style="position: absolute; top: 0.9rem; right: 0.9rem; background: none; border: none; color: #a8a8b3; font-size: 1.2rem; cursor: pointer;">✕</button>
+      <h3 style="margin: 0 0 0.35rem;">💳 Finalizar Pagamento</h3>
+      <p id="chk-titulo-carta" style="margin: 0; font-weight: 700; color: #f4f4f5;"></p>
+      <p id="chk-valor-total" style="margin: 0.25rem 0 1rem; font-size: 1.2rem; font-weight: 800; color: #10b981;"></p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1rem;">
+        <button type="button" id="tab-pix" style="padding: 0.65rem; border-radius: 8px; border: 2px solid #10b981; background: #10b98122; color: #10b981; font-weight: 700; cursor: pointer;">⚡ Pix (QR Code)</button>
+        <button type="button" id="tab-cartao" style="padding: 0.65rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #e4e4e7; font-weight: 700; cursor: pointer;">💳 Cartão de Crédito</button>
+      </div>
+
+      <!-- Conteúdo Pix -->
+      <div id="painel-pix" style="text-align: center;">
+        <div style="background: #fff; padding: 0.65rem; border-radius: 10px; display: inline-block; margin-bottom: 0.75rem;">
+          <img id="chk-qr-pix" alt="QR Code Pix" style="width: 190px; height: 190px; display: block;">
+        </div>
+        <div style="text-align: left; margin-bottom: 0.75rem;">
+          <label style="display: block; font-size: 0.78rem; color: #a8a8b3; margin-bottom: 0.25rem;">Pix Copia e Cola (valor exato já incluso):</label>
+          <div style="display: flex; gap: 0.4rem;">
+            <input type="text" id="chk-codigo-pix" readonly style="flex: 1; padding: 0.55rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #a8a8b3; font-size: 0.78rem;">
+            <button type="button" id="btn-copiar-pix" style="padding: 0.55rem 0.85rem; border-radius: 8px; border: none; background: #27272a; color: #fff; font-weight: 700; cursor: pointer;">Copiar</button>
+          </div>
+        </div>
+        <button type="button" id="btn-confirmar-pix" style="width: 100%; padding: 0.8rem; border-radius: 8px; border: none; background: #10b981; color: #111; font-weight: 800; cursor: pointer;">
+          ✅ Já fiz o Pix — Reservar / Confirmar Pedido
+        </button>
+      </div>
+
+      <!-- Conteúdo Cartão de Crédito -->
+      <div id="painel-cartao" style="display: none;">
+        <div style="padding: 0.9rem; border-radius: 10px; border: 1px solid #323238; background: #121214; margin-bottom: 0.85rem; font-size: 0.88rem; color: #d4d4d8;">
+          Você será direcionado ao ambiente seguro de pagamento para escolher o parcelamento no <strong>Cartão de Crédito</strong>.
+        </div>
+        <a id="btn-link-cartao" href="#" target="_blank" rel="noopener noreferrer" style="display: block; text-align: center; text-decoration: none; width: 100%; padding: 0.8rem; border-radius: 8px; background: #3b82f6; color: #fff; font-weight: 800; margin-bottom: 0.6rem;">
+          Abrir Pagamento no Cartão ↗
+        </a>
+        <button type="button" id="btn-confirmar-cartao" style="width: 100%; padding: 0.7rem; border-radius: 8px; border: 1px solid #3b82f6; background: transparent; color: #60a5fa; font-weight: 700; cursor: pointer;">
+          ✅ Concluí o pagamento no Cartão
+        </button>
+      </div>
+
+      <p id="chk-feedback" style="margin-top: 0.75rem; font-size: 0.85rem; text-align: center;"></p>
+    </div>
+  `;
+
+  document.body.appendChild(modalEl);
+
+  const tabPix = document.getElementById("tab-pix");
+  const tabCartao = document.getElementById("tab-cartao");
+  const painelPix = document.getElementById("painel-pix");
+  const painelCartao = document.getElementById("painel-cartao");
+
+  document.getElementById("fechar-checkout").onclick = () => {
+    modalEl.classList.add("escondido");
+  };
+
+  tabPix.onclick = () => {
+    painelPix.style.display = "block";
+    painelCartao.style.display = "none";
+    tabPix.style.border = "2px solid #10b981";
+    tabPix.style.background = "#10b98122";
+    tabPix.style.color = "#10b981";
+    tabCartao.style.border = "1px solid #323238";
+    tabCartao.style.background = "#121214";
+    tabCartao.style.color = "#e4e4e7";
+  };
+
+  tabCartao.onclick = () => {
+    painelPix.style.display = "none";
+    painelCartao.style.display = "block";
+    tabCartao.style.border = "2px solid #3b82f6";
+    tabCartao.style.background = "#3b82f622";
+    tabCartao.style.color = "#60a5fa";
+    tabPix.style.border = "1px solid #323238";
+    tabPix.style.background = "#121214";
+    tabPix.style.color = "#e4e4e7";
+  };
+
+  document.getElementById("btn-copiar-pix").onclick = async () => {
+    const input = document.getElementById("chk-codigo-pix");
+    await navigator.clipboard.writeText(input.value);
+    const fb = document.getElementById("chk-feedback");
+    fb.style.color = "#10b981";
+    fb.innerText = "Código Pix Copia e Cola copiado!";
+  };
+
+  async function registrarPedidoCheckout(metodoPagamento) {
+    if (!loteCheckoutAtual || !usuarioAtual || !perfilUsuario) return;
+    const fb = document.getElementById("chk-feedback");
+
+    try {
+      await updateDoc(doc(db, "lotes", loteCheckoutAtual.id), {
+        lanceAtual: valorCheckoutAtual,
+        ultimoLicitante: primeiroNome(perfilUsuario.nomeCompleto),
+        ultimoLicitanteUid: usuarioAtual.uid,
+        fimEm: Date.now() - 1000,
+        vendidoPorCompraDireta: true,
+        formaPagamento: metodoPagamento,
+        statusPagamento: `Aguardando conferência (${metodoPagamento})`
+      });
+
+      fb.style.color = "#10b981";
+      fb.innerText = "Pedido registrado! O vendedor vai conferir o pagamento e enviar sua carta.";
+      setTimeout(() => {
+        modalEl.classList.add("escondido");
+      }, 1500);
+    } catch (erro) {
+      fb.style.color = "#ef4444";
+      fb.innerText = "Erro ao registrar pedido: " + erro.message;
+    }
+  }
+
+  document.getElementById("btn-confirmar-pix").onclick = () => registrarPedidoCheckout("Pix");
+  document.getElementById("btn-confirmar-cartao").onclick = () =>
+    registrarPedidoCheckout("Cartão de Crédito");
+}
+
+function abrirCheckout(lote, valorFinal) {
+  if (!exigirCompradorVerificado()) return;
+  criarModalCheckout();
+
+  loteCheckoutAtual = lote;
+  valorCheckoutAtual = Number(valorFinal);
+
+  document.getElementById("chk-titulo-carta").innerText = lote.titulo;
+  document.getElementById("chk-valor-total").innerText = `Total: ${formatarMoeda(valorCheckoutAtual)}`;
+  document.getElementById("chk-feedback").innerText = "";
+
+  const payloadPix = gerarPayloadPix({
+    chave: CONFIG_PAGAMENTO.chavePix,
+    nome: CONFIG_PAGAMENTO.nomeRecebedorPix,
+    cidade: CONFIG_PAGAMENTO.cidadeRecebedorPix,
+    valor: valorCheckoutAtual,
+    txid: lote.id.slice(0, 12)
+  });
+
+  document.getElementById("chk-codigo-pix").value = payloadPix;
+  document.getElementById("chk-qr-pix").src =
+    `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(payloadPix)}`;
+  document.getElementById("btn-link-cartao").href = CONFIG_PAGAMENTO.linkCartaoCredito;
+
+  document.getElementById("tab-pix").click();
+  document.getElementById("modal-checkout").classList.remove("escondido");
 }
 
 async function carregarListaCompradoresAdmin() {
@@ -343,10 +598,9 @@ async function carregarListaCompradoresAdmin() {
 
     container.innerHTML = "";
 
-    // Seção 1: Controle de Lotes, Vencedores e Status Pós-Leilão
     const tituloLotes = document.createElement("h4");
     tituloLotes.style.cssText = "margin: 0.25rem 0; color: #fbbf24;";
-    tituloLotes.innerText = "📦 Lotes, Vencedores e Status Pós-Leilão";
+    tituloLotes.innerText = "📦 Lotes, Vencedores / Compradores e Status";
     container.appendChild(tituloLotes);
 
     if (snapLotes.empty) {
@@ -363,8 +617,9 @@ async function carregarListaCompradoresAdmin() {
 
         cardLote.innerHTML = `
           <div>
-            <strong>${lote.titulo}</strong> — Lance: <strong>R$ ${Number(lote.lanceAtual || 0).toFixed(2).replace(".", ",")}</strong><br>
-            Líder/Vencedor: <strong>${vencedor ? vencedor.nomeCompleto : lote.ultimoLicitante || "Nenhum"}</strong>
+            <strong>${lote.titulo}</strong> — Valor: <strong>${formatarMoeda(lote.lanceAtual)}</strong>
+            ${lote.formaPagamento ? `• Pagamento: <strong>${lote.formaPagamento}</strong>` : ""}<br>
+            Comprador / Líder: <strong>${vencedor ? vencedor.nomeCompleto : lote.ultimoLicitante || "Nenhum"}</strong>
             ${
               vencedor
                 ? `<br>WhatsApp: <strong>${vencedor.whatsapp || "-"}</strong> | CPF: <strong>${vencedor.cpf || "-"}</strong><br>
@@ -373,9 +628,11 @@ async function carregarListaCompradoresAdmin() {
             }
           </div>
           <div>
-            <label style="display:block; font-size:0.75rem; color:#a8a8b3; margin-bottom:0.2rem;">Status do Acerto</label>
+            <label style="display:block; font-size:0.75rem; color:#a8a8b3; margin-bottom:0.2rem;">Status do Pedido</label>
             <select class="select-status-lote" style="padding:0.45rem; border-radius:6px; border:1px solid #323238; background:#18181b; color:#fff;">
               <option value="Aguardando pagamento" ${statusAtual === "Aguardando pagamento" ? "selected" : ""}>Aguardando pagamento</option>
+              <option value="Aguardando conferência (Pix)" ${statusAtual === "Aguardando conferência (Pix)" ? "selected" : ""}>Aguardando conferência (Pix)</option>
+              <option value="Aguardando conferência (Cartão de Crédito)" ${statusAtual === "Aguardando conferência (Cartão de Crédito)" ? "selected" : ""}>Aguardando conferência (Cartão)</option>
               <option value="Pago" ${statusAtual === "Pago" ? "selected" : ""}>Pago</option>
               <option value="Enviado" ${statusAtual === "Enviado" ? "selected" : ""}>Enviado</option>
             </select>
@@ -383,15 +640,13 @@ async function carregarListaCompradoresAdmin() {
         `;
 
         cardLote.querySelector(".select-status-lote").onchange = async (e) => {
-          const novoStatus = e.target.value;
-          await updateDoc(doc(db, "lotes", lote.id), { statusPagamento: novoStatus });
+          await updateDoc(doc(db, "lotes", lote.id), { statusPagamento: e.target.value });
         };
 
         container.appendChild(cardLote);
       });
     }
 
-    // Seção 2: Todos os Usuários Cadastrados
     const tituloUsers = document.createElement("h4");
     tituloUsers.style.cssText = "margin: 0.75rem 0 0.25rem; color: #fbbf24;";
     tituloUsers.innerText = "👤 Usuários Cadastrados";
@@ -433,7 +688,7 @@ function atualizarEstadoVisualConta() {
   if (!usuarioAtual) {
     statusTexto.innerText = "Visitante (não logado)";
     statusAlerta.style.color = "#fbbf24";
-    statusAlerta.innerText = "Entre ou crie sua conta com CPF e endereço para poder dar lances.";
+    statusAlerta.innerText = "Entre ou crie sua conta com CPF e endereço para dar lances ou comprar.";
     btnAuth.style.display = "inline-block";
     btnPerfil.style.display = "none";
     btnAdmin.style.display = "none";
@@ -466,12 +721,12 @@ function atualizarEstadoVisualConta() {
   if (perfilEstaCompleto(perfilUsuario)) {
     statusTexto.innerText = `Conectado: ${perfilUsuario.nomeCompleto} (${usuarioAtual.email})${ehAdminAtual ? " [ADMIN]" : ""}`;
     statusAlerta.style.color = "#10b981";
-    statusAlerta.innerText = "Cadastro verificado — pronto para dar lances!";
+    statusAlerta.innerText = "Cadastro verificado — liberado para lances e compras!";
     formPerfil.style.display = "none";
   } else {
     statusTexto.innerText = `Conectado: ${usuarioAtual.email}`;
     statusAlerta.style.color = "#fbbf24";
-    statusAlerta.innerText = "Complete seu Nome Completo, CPF e Endereço abaixo antes de dar o primeiro lance.";
+    statusAlerta.innerText = "Complete seu Nome Completo, CPF e Endereço abaixo antes de comprar ou dar lances.";
     formPerfil.style.display = "block";
   }
 }
@@ -496,7 +751,7 @@ onAuthStateChanged(auth, async (user) => {
   renderizarLotes();
 });
 
-// --- Cadastro de Cartas / Lotes (Admin) + Fotos ---
+// --- Cadastro de Cartas / Lotes (Leilão, Avulso ou Híbrido) ---
 const gridLotes = document.getElementById("grid-lotes");
 const resultadosApi = document.getElementById("resultados-api");
 const inputBusca = document.getElementById("busca-carta");
@@ -509,7 +764,7 @@ const formLance = document.getElementById("form-lance");
 function configurarSeletorIdioma() {
   if (!inputBusca || document.getElementById("idioma-busca")) return;
 
-  inputBusca.placeholder = "Nome, número (ex: 02/102) ou charizard ex...";
+  inputBusca.placeholder = "Nome, número (ex: 78/110) ou charizard ex...";
 
   const select = document.createElement("select");
   select.id = "idioma-busca";
@@ -551,19 +806,31 @@ function criarFormularioCadastro() {
   secao.className = "painel-rapido";
   secao.style.display = "none";
   secao.innerHTML = `
-    <h2>📦 Cadastrar Carta no Leilão (24h — Admin)</h2>
+    <h2>📦 Cadastrar Carta (Leilão ou Venda Avulsa — Admin)</h2>
     <form id="form-cadastro-lote" novalidate style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 0.85rem; align-items: end;">
       <div>
         <label for="cad-titulo" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Nome da Carta / Edição *</label>
-        <input type="text" id="cad-titulo" placeholder="Ex: Pikachu — Base Set" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <input type="text" id="cad-titulo" placeholder="Ex: Pikachu 78/110" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+      </div>
+      <div>
+        <label for="cad-modalidade" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Modalidade *</label>
+        <select id="cad-modalidade" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <option value="leilao">Só Leilão (24h)</option>
+          <option value="avulsa">Venda Avulsa (Preço Fixo)</option>
+          <option value="hibrido">Leilão + Compre Já</option>
+        </select>
       </div>
       <div>
         <label for="cad-condicao" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Condição *</label>
         <input type="text" id="cad-condicao" value="NM (Near Mint)" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
       </div>
-      <div>
+      <div id="wrap-cad-lance">
         <label for="cad-lance" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Lance Inicial (R$) *</label>
         <input type="number" id="cad-lance" value="30" min="1" step="1" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+      </div>
+      <div id="wrap-cad-compre-ja" style="display:none;">
+        <label for="cad-compre-ja" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Preço Avulso / Compre Já (R$) *</label>
+        <input type="number" id="cad-compre-ja" placeholder="Ex: 80" min="1" step="1" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
       </div>
       <div>
         <label for="cad-imagem" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Link da Foto (API ou Web)</label>
@@ -575,13 +842,23 @@ function criarFormularioCadastro() {
       </div>
       <div style="display:flex; gap:0.6rem; align-items:center;">
         <img id="cad-preview" alt="Prévia" style="display:none; width:46px; height:64px; object-fit:contain; border-radius:6px; border:1px solid #323238; background:#121214;">
-        <button type="submit" id="btn-publicar-lote" class="btn-confirmar" style="height:44px; flex:1;">+ Publicar Lote</button>
+        <button type="submit" id="btn-publicar-lote" class="btn-confirmar" style="height:44px; flex:1;">+ Publicar</button>
       </div>
     </form>
     <p id="cad-feedback" style="margin-top:0.65rem; font-size:0.85rem; color:#10b981;"></p>
   `;
 
   gridLotes.parentNode.insertBefore(secao, gridLotes);
+
+  const selectModalidade = document.getElementById("cad-modalidade");
+  const wrapLance = document.getElementById("wrap-cad-lance");
+  const wrapCompreJa = document.getElementById("wrap-cad-compre-ja");
+
+  selectModalidade.addEventListener("change", () => {
+    const modo = selectModalidade.value;
+    wrapLance.style.display = modo === "avulsa" ? "none" : "block";
+    wrapCompreJa.style.display = modo === "leilao" ? "none" : "block";
+  });
 
   const inputImg = document.getElementById("cad-imagem");
   const inputArquivo = document.getElementById("cad-arquivo");
@@ -611,7 +888,7 @@ function criarFormularioCadastro() {
         inputImg.value = dataUrl;
         atualizarPreviewCadastro(dataUrl);
         feedback.style.color = "#10b981";
-        feedback.innerText = "Foto carregada! Clique em '+ Publicar Lote'.";
+        feedback.innerText = "Foto carregada! Clique em '+ Publicar'.";
       };
       img.src = evento.target.result;
     };
@@ -623,47 +900,66 @@ function criarFormularioCadastro() {
 
     if (!ehAdminAtual) {
       feedback.style.color = "#ef4444";
-      feedback.innerText = "Apenas o administrador pode publicar lotes.";
+      feedback.innerText = "Apenas o administrador pode publicar anúncios.";
       return;
     }
 
     const titulo = document.getElementById("cad-titulo").value.trim();
+    const modalidade = selectModalidade.value;
     const condicao = document.getElementById("cad-condicao").value.trim() || "NM";
     const lanceInicial = Number(document.getElementById("cad-lance").value);
+    const precoCompreJa = Number(document.getElementById("cad-compre-ja").value);
     const imagem = document.getElementById("cad-imagem").value.trim();
 
-    if (!titulo || !imagem || !Number.isFinite(lanceInicial) || lanceInicial <= 0) {
+    if (!titulo || !imagem) {
       feedback.style.color = "#ef4444";
-      feedback.innerText = "Preencha nome da carta, foto (API ou arquivo) e lance inicial válido.";
+      feedback.innerText = "Preencha o nome da carta e a foto (API ou arquivo).";
       return;
     }
+
+    if (modalidade !== "avulsa" && (!Number.isFinite(lanceInicial) || lanceInicial <= 0)) {
+      feedback.style.color = "#ef4444";
+      feedback.innerText = "Informe um lance inicial válido.";
+      return;
+    }
+
+    if (modalidade !== "leilao" && (!Number.isFinite(precoCompreJa) || precoCompreJa <= 0)) {
+      feedback.style.color = "#ef4444";
+      feedback.innerText = "Informe um preço de Venda Avulsa / Compre Já válido.";
+      return;
+    }
+
+    const valorBase = modalidade === "avulsa" ? precoCompreJa : lanceInicial;
 
     try {
       await addDoc(collection(db, "lotes"), {
         titulo,
+        modalidade,
         condicao,
         imagem,
-        lanceAtual: lanceInicial,
-        incrementoMinimo: lanceInicial >= 100 ? 10 : 5,
-        ultimoLicitante: "Nenhum lance ainda",
+        lanceAtual: valorBase,
+        precoCompreJa: modalidade === "leilao" ? 0 : precoCompreJa,
+        incrementoMinimo: valorBase >= 100 ? 10 : 5,
+        ultimoLicitante: modalidade === "avulsa" ? "Disponível" : "Nenhum lance ainda",
         ultimoLicitanteUid: "",
         statusPagamento: "Aguardando pagamento",
         criadoEm: Date.now(),
-        fimEm: Date.now() + DURACAO_24H
+        fimEm: modalidade === "avulsa" ? Date.now() + 30 * DURACAO_24H : Date.now() + DURACAO_24H
       });
 
       document.getElementById("cad-titulo").value = "";
       document.getElementById("cad-condicao").value = "NM (Near Mint)";
       document.getElementById("cad-lance").value = "30";
+      document.getElementById("cad-compre-ja").value = "";
       inputImg.value = "";
       inputArquivo.value = "";
       atualizarPreviewCadastro("");
 
       feedback.style.color = "#10b981";
-      feedback.innerText = `Lote "${titulo}" publicado no banco de dados!`;
+      feedback.innerText = `"${titulo}" publicado com sucesso!`;
     } catch (erro) {
       feedback.style.color = "#ef4444";
-      feedback.innerText = "Erro ao salvar lote: " + erro.message;
+      feedback.innerText = "Erro ao salvar: " + erro.message;
     }
   });
 }
@@ -700,6 +996,14 @@ function interpretarBusca(termoBruto) {
   return { idExato, numeroCarta, totalSet, nomeBuscado: palavrasNome.join(" ") };
 }
 
+function gerarVariacoesNumero(numero) {
+  if (!numero) return [""];
+  const semZeros = numero.replace(/^0+/, "") || "0";
+  const comTresDigitos = /^\d+$/.test(semZeros) ? semZeros.padStart(3, "0") : numero;
+  const comDoisDigitos = /^\d+$/.test(semZeros) ? semZeros.padStart(2, "0") : numero;
+  return [...new Set([numero, semZeros, comTresDigitos, comDoisDigitos])];
+}
+
 async function consultarEndpointCards(idioma, paramsObj) {
   const params = new URLSearchParams(paramsObj);
   const resp = await fetch(`https://api.tcgdex.net/v2/${idioma}/cards?${params.toString()}`);
@@ -708,42 +1012,69 @@ async function consultarEndpointCards(idioma, paramsObj) {
   return Array.isArray(data) ? data : [];
 }
 
+async function buscarPorIdioma(idioma, { idExato, numeroCarta, totalSet, nomeBuscado }) {
+  if (idExato) {
+    const resp = await fetch(`https://api.tcgdex.net/v2/${idioma}/cards/${encodeURIComponent(idExato)}`);
+    if (resp.ok) {
+      const cartaUnica = await resp.json();
+      if (cartaUnica && cartaUnica.id) return [cartaUnica];
+    }
+  }
+
+  const variacoesNum = gerarVariacoesNumero(numeroCarta);
+  const mapaResultados = new Map();
+
+  for (const num of variacoesNum) {
+    const params = {};
+    if (nomeBuscado) params.name = nomeBuscado;
+    if (num) params.localId = num;
+
+    const encontrados = await consultarEndpointCards(idioma, params);
+    encontrados.forEach((c) => {
+      if (c && c.id && c.image) mapaResultados.set(c.id, c);
+    });
+
+    if (mapaResultados.size > 0 && num === numeroCarta) break;
+  }
+
+  let lista = Array.from(mapaResultados.values());
+
+  if (totalSet && lista.length > 1) {
+    const totalLimpo = totalSet.replace(/^0+/, "");
+    const filtradas = lista.filter((c) => String(c.id || "").includes(totalLimpo));
+    if (filtradas.length > 0) lista = filtradas;
+  }
+
+  return lista;
+}
+
 async function buscarCartasNaApi() {
   if (!inputBusca || !resultadosApi) return;
 
   const termoOriginal = inputBusca.value.trim();
-  const idioma = document.getElementById("idioma-busca")?.value || "en";
+  const idiomaEscolhido = document.getElementById("idioma-busca")?.value || "en";
 
   if (!termoOriginal) {
-    resultadosApi.innerHTML = `<p style="color:#fbbf24;">Digite nome, número (ex: 02/102) ou ID da carta.</p>`;
+    resultadosApi.innerHTML = `<p style="color:#fbbf24;">Digite nome, número (ex: 78/110) ou ID da carta.</p>`;
     return;
   }
 
-  resultadosApi.innerHTML = `<p style="color:#a8a8b3;">Buscando "${termoOriginal}" (${idioma.toUpperCase()})...</p>`;
+  resultadosApi.innerHTML = `<p style="color:#a8a8b3;">Buscando "${termoOriginal}" (${idiomaEscolhido.toUpperCase()})...</p>`;
 
   try {
-    const { idExato, numeroCarta, nomeBuscado } = interpretarBusca(termoOriginal);
-    let lista = [];
+    const parsed = interpretarBusca(termoOriginal);
+    let idiomaUsado = idiomaEscolhido;
+    let lista = await buscarPorIdioma(idiomaEscolhido, parsed);
 
-    if (idExato) {
-      const resp = await fetch(`https://api.tcgdex.net/v2/${idioma}/cards/${encodeURIComponent(idExato)}`);
-      if (resp.ok) {
-        const cartaUnica = await resp.json();
-        if (cartaUnica && cartaUnica.id) lista = [cartaUnica];
-      }
+    if (lista.length === 0 && idiomaEscolhido !== "en") {
+      lista = await buscarPorIdioma("en", parsed);
+      if (lista.length > 0) idiomaUsado = "en";
     }
 
-    if (lista.length === 0) {
-      const params = {};
-      if (nomeBuscado) params.name = nomeBuscado;
-      if (numeroCarta) params.localId = numeroCarta;
-      lista = await consultarEndpointCards(idioma, params);
-    }
-
-    const cartas = lista.filter((c) => c.image).slice(0, 36);
+    const cartas = lista.slice(0, 36);
 
     if (cartas.length === 0) {
-      resultadosApi.innerHTML = `<p style="color:#fbbf24;">Nenhuma carta encontrada para "${termoOriginal}" em ${idioma.toUpperCase()}.</p>`;
+      resultadosApi.innerHTML = `<p style="color:#fbbf24;">Nenhuma carta encontrada para "${termoOriginal}". Você pode cadastrar manualmente tirando uma foto abaixo.</p>`;
       return;
     }
 
@@ -756,7 +1087,7 @@ async function buscarCartasNaApi() {
         <img src="${imgUrl}" alt="${carta.name}" loading="lazy">
         <div>
           <p>${carta.name}</p>
-          <small>${carta.id || ""} • #${carta.localId || "?"} [${idioma.toUpperCase()}]</small>
+          <small>${carta.id || ""} • #${carta.localId || "?"} [${idiomaUsado.toUpperCase()}]</small>
         </div>
         <button type="button" class="btn-usar-carta">Usar no Cadastro</button>
       `;
@@ -766,13 +1097,13 @@ async function buscarCartasNaApi() {
         const inputImg = document.getElementById("cad-imagem");
         const feedback = document.getElementById("cad-feedback");
 
-        if (inputTitulo) inputTitulo.value = `${carta.name} (${carta.id}) [${idioma.toUpperCase()}]`;
+        if (inputTitulo) inputTitulo.value = `${carta.name} (${carta.id}) [${idiomaUsado.toUpperCase()}]`;
         if (inputImg) inputImg.value = imgUrl;
         atualizarPreviewCadastro(imgUrl);
 
         if (feedback) {
           feedback.style.color = "#fbbf24";
-          feedback.innerText = `Carta "${carta.name}" selecionada! Clique em '+ Publicar Lote'.`;
+          feedback.innerText = `Carta "${carta.name}" selecionada! Clique em '+ Publicar'.`;
         }
         document.getElementById("secao-cadastro-lote")?.scrollIntoView({ behavior: "smooth" });
       };
@@ -784,7 +1115,7 @@ async function buscarCartasNaApi() {
   }
 }
 
-// --- Lotes em Tempo Real (Firestore) ---
+// --- Lotes e Vendas em Tempo Real (Firestore) ---
 function formatarTempo(ms) {
   if (ms <= 0) return "ENCERRADO";
   const totalSegundos = Math.floor(ms / 1000);
@@ -814,45 +1145,87 @@ function renderizarLotes() {
   const agora = Date.now();
 
   if (lotes.length === 0) {
-    gridLotes.innerHTML = `<p style="color:#a8a8b3;">Nenhum lote ativo no momento.</p>`;
+    gridLotes.innerHTML = `<p style="color:#a8a8b3;">Nenhuma carta ativa no momento.</p>`;
     return;
   }
 
   lotes.forEach((lote) => {
+    const modalidade = lote.modalidade || "leilao";
+    const vendidoDireto = Boolean(lote.vendidoPorCompraDireta);
     const tempoRestante = lote.fimEm - agora;
-    const encerrado = tempoRestante <= 0;
+    const encerrado = vendidoDireto || tempoRestante <= 0;
+    const ehVencedorAtual = usuarioAtual && lote.ultimoLicitanteUid === usuarioAtual.uid;
 
     const card = document.createElement("div");
     card.className = "card-lote";
+
+    let blocoAcoes = "";
+
+    if (vendidoDireto) {
+      blocoAcoes = `
+        <button type="button" class="btn-lance" disabled style="background:#3f3f46; color:#a1a1aa;">
+          Vendido (${lote.formaPagamento || "Compra Direta"})
+        </button>
+      `;
+    } else if (encerrado) {
+      blocoAcoes = ehVencedorAtual
+        ? `<button type="button" class="btn-pagar-vencedor" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;">💳 Pagar Arremate (${formatarMoeda(lote.lanceAtual)})</button>`
+        : `<button type="button" class="btn-lance" disabled>Leilão Encerrado</button>`;
+    } else if (modalidade === "avulsa") {
+      blocoAcoes = `
+        <button type="button" class="btn-comprar-agora" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#3b82f6; color:#fff; font-weight:800; cursor:pointer;">
+          🛒 Comprar Agora (${formatarMoeda(lote.precoCompreJa || lote.lanceAtual)})
+        </button>
+      `;
+    } else if (modalidade === "hibrido") {
+      blocoAcoes = `
+        <div style="display:grid; gap:0.5rem;">
+          <button type="button" class="btn-lance">Dar Lance (+R$ ${lote.incrementoMinimo})</button>
+          <button type="button" class="btn-comprar-agora" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #3b82f6; background:#3b82f622; color:#60a5fa; font-weight:700; cursor:pointer;">
+            🛒 Compre Já (${formatarMoeda(lote.precoCompreJa)})
+          </button>
+        </div>
+      `;
+    } else {
+      blocoAcoes = `
+        <button type="button" class="btn-lance">Dar Lance (+R$ ${lote.incrementoMinimo})</button>
+      `;
+    }
+
     card.innerHTML = `
       <img src="${lote.imagem}" alt="${lote.titulo}">
       <div class="card-corpo">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem; gap:0.4rem;">
           <span class="badge-condicao" style="margin-bottom:0;">${lote.condicao}</span>
+          <span style="font-size:0.72rem; padding:0.15rem 0.45rem; border-radius:6px; background:#27272a; color:#d4d4d8;">
+            ${modalidade === "avulsa" ? "Venda Avulsa" : modalidade === "hibrido" ? "Leilão + Compre Já" : "Leilão"}
+          </span>
           ${
             ehAdminAtual
-              ? `<button type="button" class="btn-excluir-lote" title="Remover lote" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.9rem;">✕</button>`
+              ? `<button type="button" class="btn-excluir-lote" title="Remover" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.9rem;">✕</button>`
               : ""
           }
         </div>
         <h3>${lote.titulo}</h3>
         <div class="info-preco">
-          <div class="lance-atual">R$ ${Number(lote.lanceAtual).toFixed(2).replace(".", ",")}</div>
-          <div class="ultimo-licitante">Líder: <strong>${lote.ultimoLicitante}</strong></div>
+          <div class="lance-atual">${formatarMoeda(modalidade === "avulsa" ? lote.precoCompreJa || lote.lanceAtual : lote.lanceAtual)}</div>
+          <div class="ultimo-licitante">
+            ${modalidade === "avulsa" ? (vendidoDireto ? `Comprador: <strong>${lote.ultimoLicitante}</strong>` : "Pix ou Cartão") : `Líder: <strong>${lote.ultimoLicitante}</strong>`}
+          </div>
         </div>
-        <div class="cronometro ${encerrado ? "encerrado" : ""}" id="timer-${lote.id}">
-          ⏱️ ${formatarTempo(tempoRestante)}
-        </div>
-        <button type="button" class="btn-lance" ${encerrado ? "disabled" : ""}>
-          ${encerrado ? "Leilão Encerrado" : `Dar Lance (+R$ ${lote.incrementoMinimo})`}
-        </button>
+        ${
+          modalidade !== "avulsa"
+            ? `<div class="cronometro ${encerrado ? "encerrado" : ""}" id="timer-${lote.id}">⏱️ ${formatarTempo(tempoRestante)}</div>`
+            : `<div style="font-size:0.8rem; color:#10b981; margin:0.45rem 0;">⚡ Entrega imediata após pagamento</div>`
+        }
+        ${blocoAcoes}
       </div>
     `;
 
     const btnExcluir = card.querySelector(".btn-excluir-lote");
     if (btnExcluir) {
       btnExcluir.onclick = async () => {
-        if (confirm(`Excluir o lote "${lote.titulo}"?`)) {
+        if (confirm(`Excluir "${lote.titulo}"?`)) {
           await deleteDoc(doc(db, "lotes", lote.id));
         }
       };
@@ -863,24 +1236,22 @@ function renderizarLotes() {
       btnLance.onclick = () => abrirModalLance(lote.id);
     }
 
+    const btnComprarAgora = card.querySelector(".btn-comprar-agora");
+    if (btnComprarAgora && !encerrado) {
+      btnComprarAgora.onclick = () => abrirCheckout(lote, lote.precoCompreJa || lote.lanceAtual);
+    }
+
+    const btnPagarVencedor = card.querySelector(".btn-pagar-vencedor");
+    if (btnPagarVencedor) {
+      btnPagarVencedor.onclick = () => abrirCheckout(lote, lote.lanceAtual);
+    }
+
     gridLotes.appendChild(card);
   });
 }
 
 function abrirModalLance(id) {
-  if (!usuarioAtual) {
-    alert("Você precisa entrar ou criar uma conta antes de dar um lance.");
-    document.getElementById("box-auth").style.display = "block";
-    document.getElementById("painel-conta-leilao")?.scrollIntoView({ behavior: "smooth" });
-    return;
-  }
-
-  if (!perfilEstaCompleto(perfilUsuario)) {
-    alert("Complete seu cadastro (Nome Completo, CPF e Endereço) antes de dar lances.");
-    document.getElementById("form-perfil-comprador").style.display = "block";
-    document.getElementById("painel-conta-leilao")?.scrollIntoView({ behavior: "smooth" });
-    return;
-  }
+  if (!exigirCompradorVerificado()) return;
 
   const lote = lotes.find((item) => item.id === id);
   if (!lote) return;
@@ -911,7 +1282,7 @@ if (fecharModal) {
 if (formLance) {
   formLance.onsubmit = async (e) => {
     e.preventDefault();
-    if (!usuarioAtual || !perfilEstaCompleto(perfilUsuario) || !loteSelecionadoId) return;
+    if (!exigirCompradorVerificado() || !loteSelecionadoId) return;
 
     const lote = lotes.find((item) => item.id === loteSelecionadoId);
     if (!lote) return;
@@ -919,8 +1290,8 @@ if (formLance) {
     const valor = Number(document.getElementById("valor-lance").value);
     const lanceMinimo = Number(lote.lanceAtual) + Number(lote.incrementoMinimo);
 
-    if (Date.now() >= lote.fimEm) {
-      alert("Este leilão já foi encerrado!");
+    if (Date.now() >= lote.fimEm || lote.vendidoPorCompraDireta) {
+      alert("Este lote já foi encerrado!");
       modal.classList.add("escondido");
       return;
     }
@@ -963,6 +1334,7 @@ if (inputBusca) {
 setInterval(() => {
   const agora = Date.now();
   lotes.forEach((lote) => {
+    if (lote.modalidade === "avulsa" || lote.vendidoPorCompraDireta) return;
     const el = document.getElementById(`timer-${lote.id}`);
     if (el) {
       const restante = lote.fimEm - agora;

@@ -25,14 +25,14 @@ import {
 // CONFIGURAÇÕES DE PAGAMENTO (PREENCHA COM SEUS DADOS REAIS)
 // =========================================================================
 const CONFIG_PAGAMENTO = {
-  // Pode ser seu CPF (só números), e-mail, telefone (+5571999999999) ou chave aleatória
+  // Ex.: "+5571981968180" (celular com +55 e DDD), CPF, e-mail ou chave aleatória
   chavePix: "+5571981968180",
   // Máximo 25 caracteres, sem acentos
   nomeRecebedorPix: "LEONARDO Q B GOMES",
   // Máximo 15 caracteres, sem acentos
   cidadeRecebedorPix: "SALVADOR",
-  // Cole aqui seu link de cobrança do Cartão (InfinitePay, Mercado Pago, etc.)
-  linkCartaoCredito: "https://link.infinitepay.io/seu-usuario"
+  // Link de pagamento do Cartão via Mercado Pago
+  linkCartaoCredito: "https://link.mercadopago.com.br/pokemontcg"
 };
 // =========================================================================
 
@@ -60,6 +60,7 @@ let lotes = [];
 let loteSelecionadoId = null;
 let loteCheckoutAtual = null;
 let valorCheckoutAtual = 0;
+let filtroStatusAdmin = "todos";
 
 // --- Gerador Oficial de Payload Pix (EMV / CRC16) ---
 function calcularCRC16(payload) {
@@ -82,7 +83,7 @@ function campoEMV(id, valor) {
   return `${id}${tamanho}${valor}`;
 }
 
-function gerarPayloadPix({ chave, nome, cidade, valor, txid = "LEILAOTCG" }) {
+function gerarPayloadPix({ chave, nome, cidade, valor }) {
   const nomeLimpo = String(nome || "LOJA TCG")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -95,17 +96,12 @@ function gerarPayloadPix({ chave, nome, cidade, valor, txid = "LEILAOTCG" }) {
     .toUpperCase()
     .slice(0, 15);
 
-  const txidLimpo = String(txid)
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .toUpperCase()
-    .slice(0, 20) || "LEILAOTCG";
-
   const valorFormatado = Number(valor).toFixed(2);
 
   const gui = campoEMV("00", "br.gov.bcb.pix");
   const chaveCampo = campoEMV("01", String(chave).trim());
   const merchantAccount = campoEMV("26", gui + chaveCampo);
-  const additionalData = campoEMV("62", campoEMV("05", txidLimpo));
+  const additionalData = campoEMV("62", campoEMV("05", "***"));
 
   const semCrc =
     campoEMV("00", "01") +
@@ -194,6 +190,24 @@ function exigirCompradorVerificado() {
   return true;
 }
 
+function normalizarCategoriaStatus(statusBruto) {
+  const s = String(statusBruto || "Aguardando pagamento").toLowerCase();
+  if (s.includes("enviado")) return "enviado";
+  if (s === "pago") return "pago";
+  return "aguardando";
+}
+
+function estiloBadgeStatus(statusBruto) {
+  const cat = normalizarCategoriaStatus(statusBruto);
+  if (cat === "enviado") {
+    return { bg: "#3b82f622", color: "#60a5fa", border: "#3b82f655" };
+  }
+  if (cat === "pago") {
+    return { bg: "#10b98122", color: "#10b981", border: "#10b98155" };
+  }
+  return { bg: "#f59e0b22", color: "#fbbf24", border: "#f59e0b55" };
+}
+
 // --- Painel de Conta, Cadastro Completo, ViaCEP e Admin ---
 function criarPainelConta() {
   if (document.getElementById("painel-conta-leilao")) return;
@@ -213,7 +227,7 @@ function criarPainelConta() {
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
         <button type="button" id="btn-abrir-auth" style="padding:0.55rem 0.9rem; border-radius:8px; border:1px solid #52525b; background:#27272a; color:#fff; cursor:pointer;">Entrar / Criar Conta</button>
         <button type="button" id="btn-abrir-perfil" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:1px solid #52525b; background:#27272a; color:#fff; cursor:pointer;">Meus Dados (CPF / Endereço)</button>
-        <button type="button" id="btn-abrir-admin" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:none; background:#f59e0b; color:#111; font-weight:700; cursor:pointer;">Painel Admin (Vendas & Compradores)</button>
+        <button type="button" id="btn-abrir-admin" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:none; background:#f59e0b; color:#111; font-weight:700; cursor:pointer;">Painel Admin (Pedidos & Compradores)</button>
         <button type="button" id="btn-sair-conta" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:1px solid #ef4444; background:transparent; color:#ef4444; cursor:pointer;">Sair</button>
       </div>
     </div>
@@ -290,7 +304,7 @@ function criarPainelConta() {
 
     <!-- Painel Exclusivo do Admin -->
     <div id="box-admin-compradores" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
-      <h3 style="margin-bottom:0.5rem; font-size:1rem; color:#f59e0b;">Controle Admin — Vendas, Lotes e Compradores</h3>
+      <h3 style="margin-bottom:0.5rem; font-size:1rem; color:#f59e0b;">Controle Admin — Pedidos (Pagos / Aguardando), Lotes e Compradores</h3>
       <div id="lista-admin-compradores" style="font-size:0.85rem; display:grid; gap:0.5rem;"></div>
     </div>
   `;
@@ -446,7 +460,6 @@ function criarModalCheckout() {
         <button type="button" id="tab-cartao" style="padding: 0.65rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #e4e4e7; font-weight: 700; cursor: pointer;">💳 Cartão de Crédito</button>
       </div>
 
-      <!-- Conteúdo Pix -->
       <div id="painel-pix" style="text-align: center;">
         <div style="background: #fff; padding: 0.65rem; border-radius: 10px; display: inline-block; margin-bottom: 0.75rem;">
           <img id="chk-qr-pix" alt="QR Code Pix" style="width: 190px; height: 190px; display: block;">
@@ -463,7 +476,6 @@ function criarModalCheckout() {
         </button>
       </div>
 
-      <!-- Conteúdo Cartão de Crédito -->
       <div id="painel-cartao" style="display: none;">
         <div style="padding: 0.9rem; border-radius: 10px; border: 1px solid #323238; background: #121214; margin-bottom: 0.85rem; font-size: 0.88rem; color: #d4d4d8;">
           Você será direcionado ao ambiente seguro de pagamento para escolher o parcelamento no <strong>Cartão de Crédito</strong>.
@@ -537,7 +549,7 @@ function criarModalCheckout() {
       });
 
       fb.style.color = "#10b981";
-      fb.innerText = "Pedido registrado! O vendedor vai conferir o pagamento e enviar sua carta.";
+      fb.innerText = "Pedido registrado! Status: Aguardando conferência do pagamento.";
       setTimeout(() => {
         modalEl.classList.add("escondido");
       }, 1500);
@@ -567,8 +579,7 @@ function abrirCheckout(lote, valorFinal) {
     chave: CONFIG_PAGAMENTO.chavePix,
     nome: CONFIG_PAGAMENTO.nomeRecebedorPix,
     cidade: CONFIG_PAGAMENTO.cidadeRecebedorPix,
-    valor: valorCheckoutAtual,
-    txid: lote.id.slice(0, 12)
+    valor: valorCheckoutAtual
   });
 
   document.getElementById("chk-codigo-pix").value = payloadPix;
@@ -580,10 +591,11 @@ function abrirCheckout(lote, valorFinal) {
   document.getElementById("modal-checkout").classList.remove("escondido");
 }
 
+// --- Painel Admin com Resumo de Pedidos (Pagos / Aguardando / Enviados) ---
 async function carregarListaCompradoresAdmin() {
   const container = document.getElementById("lista-admin-compradores");
   if (!container || !ehAdminAtual) return;
-  container.innerHTML = "Carregando dados administrativos...";
+  container.innerHTML = "Carregando pedidos e cadastros...";
 
   try {
     const [snapUsuarios, snapLotes] = await Promise.all([
@@ -596,39 +608,107 @@ async function carregarListaCompradoresAdmin() {
       usuariosPorUid[docSnap.id] = docSnap.data();
     });
 
+    const listaLotes = [];
+    snapLotes.forEach((docSnap) => {
+      listaLotes.push({ id: docSnap.id, ...docSnap.data() });
+    });
+
+    const pedidos = listaLotes.filter((l) => Boolean(l.ultimoLicitanteUid));
+    const qtdAguardando = pedidos.filter(
+      (l) => normalizarCategoriaStatus(l.statusPagamento) === "aguardando"
+    ).length;
+    const qtdPagos = pedidos.filter(
+      (l) => normalizarCategoriaStatus(l.statusPagamento) === "pago"
+    ).length;
+    const qtdEnviados = pedidos.filter(
+      (l) => normalizarCategoriaStatus(l.statusPagamento) === "enviado"
+    ).length;
+    const totalPagoReais = pedidos
+      .filter((l) => ["pago", "enviado"].includes(normalizarCategoriaStatus(l.statusPagamento)))
+      .reduce((acc, l) => acc + Number(l.lanceAtual || 0), 0);
+
     container.innerHTML = "";
 
-    const tituloLotes = document.createElement("h4");
-    tituloLotes.style.cssText = "margin: 0.25rem 0; color: #fbbf24;";
-    tituloLotes.innerText = "📦 Lotes, Vencedores / Compradores e Status";
-    container.appendChild(tituloLotes);
+    // Resumo e Filtros de Pedidos
+    const barraResumo = document.createElement("div");
+    barraResumo.style.cssText =
+      "display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.75rem; border-radius:8px; border:1px solid #323238; background:#121214;";
 
-    if (snapLotes.empty) {
-      container.innerHTML += "<p>Nenhum lote cadastrado.</p>";
+    barraResumo.innerHTML = `
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+        <button type="button" data-filtro="todos" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:6px; border:1px solid #52525b; background:${filtroStatusAdmin === "todos" ? "#f59e0b" : "#18181b"}; color:${filtroStatusAdmin === "todos" ? "#111" : "#fff"}; font-weight:700; cursor:pointer;">
+          Todos (${pedidos.length})
+        </button>
+        <button type="button" data-filtro="aguardando" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:6px; border:1px solid #f59e0b66; background:${filtroStatusAdmin === "aguardando" ? "#f59e0b" : "#18181b"}; color:${filtroStatusAdmin === "aguardando" ? "#111" : "#fbbf24"}; font-weight:700; cursor:pointer;">
+          ⏳ Aguardando Pagamento (${qtdAguardando})
+        </button>
+        <button type="button" data-filtro="pago" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:6px; border:1px solid #10b98166; background:${filtroStatusAdmin === "pago" ? "#10b981" : "#18181b"}; color:${filtroStatusAdmin === "pago" ? "#111" : "#10b981"}; font-weight:700; cursor:pointer;">
+          ✅ Pagos (${qtdPagos})
+        </button>
+        <button type="button" data-filtro="enviado" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:6px; border:1px solid #3b82f666; background:${filtroStatusAdmin === "enviado" ? "#3b82f6" : "#18181b"}; color:${filtroStatusAdmin === "enviado" ? "#fff" : "#60a5fa"}; font-weight:700; cursor:pointer;">
+          📦 Enviados (${qtdEnviados})
+        </button>
+      </div>
+      <div style="color:#10b981; font-weight:700;">
+        Recebido confirmado: ${formatarMoeda(totalPagoReais)}
+      </div>
+    `;
+
+    barraResumo.querySelectorAll(".btn-filtro-pedido").forEach((btn) => {
+      btn.onclick = async () => {
+        filtroStatusAdmin = btn.getAttribute("data-filtro");
+        await carregarListaCompradoresAdmin();
+      };
+    });
+
+    container.appendChild(barraResumo);
+
+    const pedidosFiltrados = pedidos.filter((l) => {
+      if (filtroStatusAdmin === "todos") return true;
+      return normalizarCategoriaStatus(l.statusPagamento) === filtroStatusAdmin;
+    });
+
+    const tituloPedidos = document.createElement("h4");
+    tituloPedidos.style.cssText = "margin: 0.35rem 0 0.1rem; color: #fbbf24;";
+    tituloPedidos.innerText = "🧾 Pedidos de Compradores / Vencedores";
+    container.appendChild(tituloPedidos);
+
+    if (pedidosFiltrados.length === 0) {
+      container.innerHTML += "<p style='color:#a8a8b3;'>Nenhum pedido encontrado para este filtro.</p>";
     } else {
-      snapLotes.forEach((docSnap) => {
-        const lote = { id: docSnap.id, ...docSnap.data() };
-        const vencedor = lote.ultimoLicitanteUid ? usuariosPorUid[lote.ultimoLicitanteUid] : null;
+      pedidosFiltrados.forEach((lote) => {
+        const comprador = usuariosPorUid[lote.ultimoLicitanteUid];
         const statusAtual = lote.statusPagamento || "Aguardando pagamento";
+        const badge = estiloBadgeStatus(statusAtual);
+        const cat = normalizarCategoriaStatus(statusAtual);
 
-        const cardLote = document.createElement("div");
-        cardLote.style.cssText =
-          "padding:0.7rem; border-radius:8px; border:1px solid #323238; background:#121214; display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.75rem; align-items:center;";
+        const cardPedido = document.createElement("div");
+        cardPedido.style.cssText =
+          "padding:0.75rem; border-radius:8px; border:1px solid #323238; background:#121214; display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.75rem; align-items:center;";
 
-        cardLote.innerHTML = `
+        cardPedido.innerHTML = `
           <div>
-            <strong>${lote.titulo}</strong> — Valor: <strong>${formatarMoeda(lote.lanceAtual)}</strong>
-            ${lote.formaPagamento ? `• Pagamento: <strong>${lote.formaPagamento}</strong>` : ""}<br>
-            Comprador / Líder: <strong>${vencedor ? vencedor.nomeCompleto : lote.ultimoLicitante || "Nenhum"}</strong>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.45rem; margin-bottom:0.2rem;">
+              <strong>${lote.titulo}</strong>
+              <span style="padding:0.15rem 0.5rem; border-radius:999px; font-size:0.75rem; font-weight:700; background:${badge.bg}; color:${badge.color}; border:1px solid ${badge.border};">
+                ${statusAtual}
+              </span>
+              ${lote.formaPagamento ? `<small style="color:#a8a8b3;">(${lote.formaPagamento})</small>` : ""}
+            </div>
+            Valor: <strong>${formatarMoeda(lote.lanceAtual)}</strong> | Comprador: <strong>${comprador ? comprador.nomeCompleto : lote.ultimoLicitante}</strong><br>
             ${
-              vencedor
-                ? `<br>WhatsApp: <strong>${vencedor.whatsapp || "-"}</strong> | CPF: <strong>${vencedor.cpf || "-"}</strong><br>
-                   Entrega: ${vencedor.logradouro || ""}, ${vencedor.numero || ""} ${vencedor.complemento ? "- " + vencedor.complemento : ""} — ${vencedor.bairro || ""}, ${vencedor.cidade || ""}/${vencedor.uf || ""} (${vencedor.cep || "-"})`
+              comprador
+                ? `WhatsApp: <strong>${comprador.whatsapp || "-"}</strong> | CPF: <strong>${comprador.cpf || "-"}</strong><br>
+                   Entrega: ${comprador.logradouro || ""}, ${comprador.numero || ""} ${comprador.complemento ? "- " + comprador.complemento : ""} — ${comprador.bairro || ""}, ${comprador.cidade || ""}/${comprador.uf || ""} (${comprador.cep || "-"})`
                 : ""
             }
           </div>
-          <div>
-            <label style="display:block; font-size:0.75rem; color:#a8a8b3; margin-bottom:0.2rem;">Status do Pedido</label>
+          <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
+            ${
+              cat === "aguardando"
+                ? `<button type="button" class="btn-marcar-pago" style="padding:0.45rem 0.7rem; border-radius:6px; border:none; background:#10b981; color:#111; font-weight:700; cursor:pointer;">✓ Marcar Pago</button>`
+                : ""
+            }
             <select class="select-status-lote" style="padding:0.45rem; border-radius:6px; border:1px solid #323238; background:#18181b; color:#fff;">
               <option value="Aguardando pagamento" ${statusAtual === "Aguardando pagamento" ? "selected" : ""}>Aguardando pagamento</option>
               <option value="Aguardando conferência (Pix)" ${statusAtual === "Aguardando conferência (Pix)" ? "selected" : ""}>Aguardando conferência (Pix)</option>
@@ -639,11 +719,20 @@ async function carregarListaCompradoresAdmin() {
           </div>
         `;
 
-        cardLote.querySelector(".select-status-lote").onchange = async (e) => {
+        const btnPago = cardPedido.querySelector(".btn-marcar-pago");
+        if (btnPago) {
+          btnPago.onclick = async () => {
+            await updateDoc(doc(db, "lotes", lote.id), { statusPagamento: "Pago" });
+            await carregarListaCompradoresAdmin();
+          };
+        }
+
+        cardPedido.querySelector(".select-status-lote").onchange = async (e) => {
           await updateDoc(doc(db, "lotes", lote.id), { statusPagamento: e.target.value });
+          await carregarListaCompradoresAdmin();
         };
 
-        container.appendChild(cardLote);
+        container.appendChild(cardPedido);
       });
     }
 
@@ -1129,9 +1218,13 @@ function escutarLotesTempoReal() {
   const q = query(collection(db, "lotes"), orderBy("criadoEm", "desc"));
   onSnapshot(
     q,
-    (snapshot) => {
+    async (snapshot) => {
       lotes = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
       renderizarLotes();
+      const boxAdmin = document.getElementById("box-admin-compradores");
+      if (ehAdminAtual && boxAdmin && boxAdmin.style.display !== "none") {
+        await carregarListaCompradoresAdmin();
+      }
     },
     (erro) => {
       console.error("Erro ao escutar lotes:", erro);
@@ -1154,7 +1247,11 @@ function renderizarLotes() {
     const vendidoDireto = Boolean(lote.vendidoPorCompraDireta);
     const tempoRestante = lote.fimEm - agora;
     const encerrado = vendidoDireto || tempoRestante <= 0;
+    const temComprador = Boolean(lote.ultimoLicitanteUid);
     const ehVencedorAtual = usuarioAtual && lote.ultimoLicitanteUid === usuarioAtual.uid;
+    const statusAtual = lote.statusPagamento || "Aguardando pagamento";
+    const catStatus = normalizarCategoriaStatus(statusAtual);
+    const badgeStatus = estiloBadgeStatus(statusAtual);
 
     const card = document.createElement("div");
     card.className = "card-lote";
@@ -1162,15 +1259,17 @@ function renderizarLotes() {
     let blocoAcoes = "";
 
     if (vendidoDireto) {
-      blocoAcoes = `
-        <button type="button" class="btn-lance" disabled style="background:#3f3f46; color:#a1a1aa;">
-          Vendido (${lote.formaPagamento || "Compra Direta"})
-        </button>
-      `;
+      blocoAcoes =
+        ehVencedorAtual && catStatus === "aguardando"
+          ? `<button type="button" class="btn-pagar-vencedor" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#f59e0b; color:#111; font-weight:800; cursor:pointer;">💳 Concluir Pagamento (${formatarMoeda(lote.lanceAtual)})</button>`
+          : `<button type="button" class="btn-lance" disabled style="background:#3f3f46; color:#d4d4d8;">
+               ${catStatus === "aguardando" ? "Reservado — Aguardando Pagamento" : `Vendido (${statusAtual})`}
+             </button>`;
     } else if (encerrado) {
-      blocoAcoes = ehVencedorAtual
-        ? `<button type="button" class="btn-pagar-vencedor" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;">💳 Pagar Arremate (${formatarMoeda(lote.lanceAtual)})</button>`
-        : `<button type="button" class="btn-lance" disabled>Leilão Encerrado</button>`;
+      blocoAcoes =
+        ehVencedorAtual && catStatus === "aguardando"
+          ? `<button type="button" class="btn-pagar-vencedor" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;">💳 Pagar Arremate (${formatarMoeda(lote.lanceAtual)})</button>`
+          : `<button type="button" class="btn-lance" disabled>${temComprador ? `Encerrado (${statusAtual})` : "Leilão Encerrado"}</button>`;
     } else if (modalidade === "avulsa") {
       blocoAcoes = `
         <button type="button" class="btn-comprar-agora" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#3b82f6; color:#fff; font-weight:800; cursor:pointer;">
@@ -1191,6 +1290,13 @@ function renderizarLotes() {
         <button type="button" class="btn-lance">Dar Lance (+R$ ${lote.incrementoMinimo})</button>
       `;
     }
+
+    const seloPedidoHtml =
+      vendidoDireto || (encerrado && temComprador)
+        ? `<div style="margin:0.4rem 0; padding:0.25rem 0.5rem; border-radius:6px; font-size:0.75rem; font-weight:700; background:${badgeStatus.bg}; color:${badgeStatus.color}; border:1px solid ${badgeStatus.border};">
+             Status: ${statusAtual}
+           </div>`
+        : "";
 
     card.innerHTML = `
       <img src="${lote.imagem}" alt="${lote.titulo}">
@@ -1213,10 +1319,13 @@ function renderizarLotes() {
             ${modalidade === "avulsa" ? (vendidoDireto ? `Comprador: <strong>${lote.ultimoLicitante}</strong>` : "Pix ou Cartão") : `Líder: <strong>${lote.ultimoLicitante}</strong>`}
           </div>
         </div>
+        ${seloPedidoHtml}
         ${
-          modalidade !== "avulsa"
+          modalidade !== "avulsa" && !vendidoDireto
             ? `<div class="cronometro ${encerrado ? "encerrado" : ""}" id="timer-${lote.id}">⏱️ ${formatarTempo(tempoRestante)}</div>`
-            : `<div style="font-size:0.8rem; color:#10b981; margin:0.45rem 0;">⚡ Entrega imediata após pagamento</div>`
+            : !vendidoDireto
+            ? `<div style="font-size:0.8rem; color:#10b981; margin:0.45rem 0;">⚡ Entrega imediata após pagamento</div>`
+            : ""
         }
         ${blocoAcoes}
       </div>

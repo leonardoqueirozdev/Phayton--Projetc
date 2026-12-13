@@ -859,7 +859,7 @@ onAuthStateChanged(auth, async (user) => {
   renderizarLotes();
 });
 
-// --- Cadastro de Cartas / Lotes (Idioma + Arte Oficial + Fotos Reais) ---
+// --- Cadastro de Cartas / Lotes (Idioma + Condição + Arte Oficial + Fotos Reais) ---
 const gridLotes = document.getElementById("grid-lotes");
 const resultadosApi = document.getElementById("resultados-api");
 const inputBusca = document.getElementById("busca-carta");
@@ -987,7 +987,14 @@ function criarFormularioCadastro() {
       </div>
       <div>
         <label for="cad-condicao" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Condição *</label>
-        <input type="text" id="cad-condicao" value="NM (Near Mint)" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <select id="cad-condicao" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <option value="M (Mint)">M (Mint)</option>
+          <option value="NM (Near Mint)" selected>NM (Near Mint)</option>
+          <option value="SP (Slightly Played)">SP (Slightly Played)</option>
+          <option value="MP (Moderately Played)">MP (Moderately Played)</option>
+          <option value="HP (Heavily Played)">HP (Heavily Played)</option>
+          <option value="D / MD (Damaged)">D / MD (Damaged)</option>
+        </select>
       </div>
       <div id="wrap-cad-lance">
         <label for="cad-lance" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Lance Inicial (R$) *</label>
@@ -1073,12 +1080,11 @@ function criarFormularioCadastro() {
     const titulo = document.getElementById("cad-titulo").value.trim();
     const idioma = document.getElementById("cad-idioma").value;
     const modalidade = selectModalidade.value;
-    const condicao = document.getElementById("cad-condicao").value.trim() || "NM";
+    const condicao = document.getElementById("cad-condicao").value || "NM (Near Mint)";
     const lanceInicial = Number(document.getElementById("cad-lance").value);
     const precoCompreJa = Number(document.getElementById("cad-compre-ja").value);
     const imagemLink = document.getElementById("cad-imagem").value.trim();
 
-    // Monta lista unificada de fotos (API + fotos reais, sem duplicar)
     const galeriaFotos = [];
     if (imagemLink) galeriaFotos.push(imagemLink);
     fotosReaisCadastro.forEach((f) => {
@@ -1133,7 +1139,7 @@ function criarFormularioCadastro() {
       renderizarGaleriaPreviewCadastro();
 
       feedback.style.color = "#10b981";
-      feedback.innerText = `"${titulo}" [${idioma}] publicado com ${galeriaFotos.length} foto(s)!`;
+      feedback.innerText = `"${titulo}" [${idioma}] (${condicao}) publicado com ${galeriaFotos.length} foto(s)!`;
     } catch (erro) {
       feedback.style.color = "#ef4444";
       feedback.innerText = "Erro ao salvar: " + erro.message;

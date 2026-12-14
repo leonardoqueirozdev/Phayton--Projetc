@@ -25,13 +25,9 @@ import {
 // CONFIGURAÇÕES DE PAGAMENTO (PREENCHA COM SEUS DADOS REAIS)
 // =========================================================================
 const CONFIG_PAGAMENTO = {
-  // Ex.: "+5571981968180" (celular com +55 e DDD), CPF, e-mail ou chave aleatória
   chavePix: "+5571981968180",
-  // Máximo 25 caracteres, sem acentos
   nomeRecebedorPix: "LEONARDO Q B GOMES",
-  // Máximo 15 caracteres, sem acentos
   cidadeRecebedorPix: "SALVADOR",
-  // Link de pagamento do Cartão via Mercado Pago
   linkCartaoCredito: "https://link.mercadopago.com.br/pokemontcg"
 };
 // =========================================================================
@@ -222,7 +218,7 @@ function criarBotaoCarrinho() {
   btn.type = "button";
   btn.id = "btn-carrinho-flutuante";
   btn.style.cssText =
-    "position:fixed; right:1.2rem; bottom:1.2rem; z-index:1050; padding:0.8rem 1.1rem; border-radius:999px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;";
+    "position:fixed; right:1.2rem; bottom:1.2rem; z-index:1050; padding:0.8rem 1.15rem; border-radius:999px; border:none; background:#10b981; color:#09110e; font-weight:800; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,0.4);";
   btn.innerHTML = `🛒 Carrinho (<span id="badge-carrinho">0</span>)`;
   btn.onclick = () => abrirCarrinho();
   document.body.appendChild(btn);
@@ -242,16 +238,16 @@ function criarModalCarrinho() {
   modalCar.style.cssText =
     "position:fixed; inset:0; background:rgba(0,0,0,0.82); display:flex; align-items:center; justify-content:center; padding:1rem; z-index:1150;";
   modalCar.innerHTML = `
-    <div style="background:#18181b; border:1px solid #323238; border-radius:14px; padding:1.3rem; width:100%; max-width:520px; color:#fff; position:relative;">
-      <button type="button" id="fechar-carrinho" style="position:absolute; top:0.8rem; right:0.8rem; background:none; border:none; color:#a8a8b3; font-size:1.2rem; cursor:pointer;">✕</button>
+    <div style="background:#141821; border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:1.3rem; width:100%; max-width:520px; color:#fff; position:relative;">
+      <button type="button" id="fechar-carrinho" style="position:absolute; top:0.8rem; right:0.8rem; background:none; border:none; color:#9aa3b2; font-size:1.2rem; cursor:pointer;">✕</button>
       <h3 style="margin:0 0 0.8rem;">🛒 Seu Carrinho</h3>
       <div id="itens-carrinho" style="display:grid; gap:0.55rem; margin-bottom:0.9rem;"></div>
-      <div id="cliente-carrinho" style="padding:0.75rem; border-radius:8px; border:1px solid #323238; background:#121214; margin-bottom:0.9rem; font-size:0.85rem;"></div>
+      <div id="cliente-carrinho" style="padding:0.75rem; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background:#1b202c; margin-bottom:0.9rem; font-size:0.85rem;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.9rem;">
         <span>Total:</span>
-        <strong id="total-carrinho" style="font-size:1.2rem; color:#10b981;">R$ 0,00</strong>
+        <strong id="total-carrinho" style="font-size:1.2rem; color:#34d399;">R$ 0,00</strong>
       </div>
-      <button type="button" id="btn-finalizar-carrinho" style="width:100%; padding:0.8rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;">
+      <button type="button" id="btn-finalizar-carrinho" style="width:100%; padding:0.8rem; border-radius:10px; border:none; background:#10b981; color:#09110e; font-weight:800; cursor:pointer;">
         ✅ Fechar Pedido
       </button>
     </div>
@@ -277,19 +273,19 @@ function renderizarCarrinho() {
 
   lista.innerHTML = carrinho.length
     ? ""
-    : `<p style="color:#a8a8b3; font-size:0.88rem;">Nenhuma carta adicionada.</p>`;
+    : `<p style="color:#9aa3b2; font-size:0.88rem;">Nenhuma carta adicionada.</p>`;
 
   carrinho.forEach((item) => {
     const div = document.createElement("div");
     div.style.cssText =
-      "display:flex; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.55rem; border-radius:8px; background:#121214; border:1px solid #27272a;";
+      "display:flex; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.55rem; border-radius:10px; background:#1b202c; border:1px solid rgba(255,255,255,0.08);";
     div.innerHTML = `
       <div style="display:flex; align-items:center; gap:0.6rem;">
         <img src="${item.imagem}" alt="${item.titulo}" style="width:36px; height:48px; object-fit:cover; border-radius:4px;">
         <span style="font-size:0.88rem; font-weight:600;">${item.titulo}</span>
       </div>
       <div style="display:flex; align-items:center; gap:0.5rem;">
-        <strong style="color:#10b981;">${formatarMoeda(item.preco)}</strong>
+        <strong style="color:#34d399;">${formatarMoeda(item.preco)}</strong>
         <button type="button" data-del="${item.id}" style="background:#27272a; border:none; color:#f87171; border-radius:6px; padding:0.25rem 0.5rem; cursor:pointer;">✕</button>
       </div>
     `;
@@ -338,7 +334,7 @@ function abrirZoomFoto(src, legenda = "") {
     modalZoom.style.cssText =
       "position:fixed; inset:0; background:rgba(0,0,0,0.88); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1rem; z-index:1200; cursor:zoom-out;";
     modalZoom.innerHTML = `
-      <img id="zoom-foto-img" alt="Zoom Carta" style="max-width:92vw; max-height:82vh; border-radius:12px; border:1px solid #3f3f46; object-fit:contain; background:#121214;">
+      <img id="zoom-foto-img" alt="Zoom Carta" style="max-width:92vw; max-height:82vh; border-radius:12px; border:1px solid #3f3f46; object-fit:contain; background:#141821;">
       <p id="zoom-foto-legenda" style="color:#e4e4e7; margin-top:0.65rem; font-size:0.9rem; text-align:center;"></p>
     `;
     modalZoom.onclick = () => {
@@ -359,92 +355,92 @@ function criarPainelConta() {
   const painel = document.createElement("section");
   painel.id = "painel-conta-leilao";
   painel.style.cssText =
-    "margin: 1rem auto; max-width: 1100px; padding: 1rem; border-radius: 10px; border: 1px solid #323238; background: #18181b; color: #fff;";
+    "margin: 0.75rem auto 1.25rem; max-width: 1160px; padding: 1rem 1.25rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.09); background: #141821; color: #f3f5f8; box-shadow: 0 10px 26px rgba(0,0,0,0.25);";
 
   painel.innerHTML = `
     <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem;">
       <div>
         <strong id="status-conta-texto">Carregando sessão...</strong>
-        <div id="status-perfil-alerta" style="font-size:0.85rem; color:#fbbf24; margin-top:0.2rem;"></div>
+        <div id="status-perfil-alerta" style="font-size:0.84rem; color:#fbbf24; margin-top:0.15rem;"></div>
       </div>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <button type="button" id="btn-abrir-auth" style="padding:0.55rem 0.9rem; border-radius:8px; border:1px solid #52525b; background:#27272a; color:#fff; cursor:pointer;">Entrar / Criar Conta</button>
-        <button type="button" id="btn-abrir-perfil" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:1px solid #52525b; background:#27272a; color:#fff; cursor:pointer;">Meus Dados (CPF / Endereço)</button>
-        <button type="button" id="btn-abrir-admin" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:none; background:#f59e0b; color:#111; font-weight:700; cursor:pointer;">Painel Admin (Pedidos & Compradores)</button>
-        <button type="button" id="btn-sair-conta" style="display:none; padding:0.55rem 0.9rem; border-radius:8px; border:1px solid #ef4444; background:transparent; color:#ef4444; cursor:pointer;">Sair</button>
+        <button type="button" id="btn-abrir-auth" style="padding:0.55rem 0.9rem; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:#1b202c; color:#fff; cursor:pointer; font-weight:600;">Entrar / Criar Conta</button>
+        <button type="button" id="btn-abrir-perfil" style="display:none; padding:0.55rem 0.9rem; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:#1b202c; color:#fff; cursor:pointer; font-weight:600;">Meus Dados</button>
+        <button type="button" id="btn-abrir-admin" style="display:none; padding:0.55rem 0.9rem; border-radius:10px; border:none; background:#f59e0b; color:#111; font-weight:800; cursor:pointer;">Painel Admin</button>
+        <button type="button" id="btn-sair-conta" style="display:none; padding:0.55rem 0.9rem; border-radius:10px; border:1px solid #ef4444; background:transparent; color:#ef4444; cursor:pointer; font-weight:600;">Sair</button>
       </div>
     </div>
 
-    <div id="box-auth" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
+    <div id="box-auth" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.08);">
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem; align-items:end;">
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">E-mail *</label>
-          <input type="email" id="auth-email" placeholder="seuemail@exemplo.com" style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="email" id="auth-email" placeholder="seuemail@exemplo.com" style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">Senha (mín. 6 caracteres) *</label>
-          <input type="password" id="auth-senha" placeholder="******" style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="password" id="auth-senha" placeholder="******" style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div style="display:flex; gap:0.5rem;">
-          <button type="button" id="btn-fazer-login" style="flex:1; padding:0.65rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:700; cursor:pointer;">Entrar</button>
-          <button type="button" id="btn-criar-conta" style="flex:1; padding:0.65rem; border-radius:8px; border:1px solid #10b981; background:transparent; color:#10b981; font-weight:700; cursor:pointer;">Cadastrar Conta</button>
+          <button type="button" id="btn-fazer-login" style="flex:1; padding:0.65rem; border-radius:8px; border:none; background:#10b981; color:#09110e; font-weight:800; cursor:pointer;">Entrar</button>
+          <button type="button" id="btn-criar-conta" style="flex:1; padding:0.65rem; border-radius:8px; border:1px solid #10b981; background:transparent; color:#34d399; font-weight:700; cursor:pointer;">Cadastrar</button>
         </div>
       </div>
       <p id="auth-feedback" style="margin-top:0.5rem; font-size:0.85rem;"></p>
     </div>
 
-    <form id="form-perfil-comprador" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
-      <h3 style="margin-bottom:0.6rem; font-size:1rem;">Dados Obrigatórios para Participar (Leilão ou Compra Direta)</h3>
+    <form id="form-perfil-comprador" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.08);">
+      <h3 style="margin-bottom:0.6rem; font-size:1rem;">Dados Obrigatórios para Participar</h3>
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:0.75rem;">
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">Nome Completo *</label>
-          <input type="text" id="perf-nome" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="text" id="perf-nome" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">CPF *</label>
-          <input type="text" id="perf-cpf" maxlength="14" placeholder="000.000.000-00" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="text" id="perf-cpf" maxlength="14" placeholder="000.000.000-00" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">WhatsApp (com DDD) *</label>
-          <input type="text" id="perf-whatsapp" placeholder="(71) 99999-9999" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="text" id="perf-whatsapp" placeholder="(71) 99999-9999" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">CEP *</label>
-          <input type="text" id="perf-cep" maxlength="9" placeholder="00000-000" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="text" id="perf-cep" maxlength="9" placeholder="00000-000" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">Rua / Logradouro *</label>
-          <input type="text" id="perf-logradouro" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="text" id="perf-logradouro" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">Número *</label>
-          <input type="text" id="perf-numero" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="text" id="perf-numero" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">Complemento</label>
-          <input type="text" id="perf-complemento" placeholder="Apto, Bloco..." style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="text" id="perf-complemento" placeholder="Apto, Bloco..." style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">Bairro *</label>
-          <input type="text" id="perf-bairro" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="text" id="perf-bairro" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">Cidade *</label>
-          <input type="text" id="perf-cidade" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+          <input type="text" id="perf-cidade" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
         </div>
         <div>
           <label style="display:block; font-size:0.8rem; margin-bottom:0.2rem;">UF *</label>
-          <input type="text" id="perf-uf" maxlength="2" placeholder="BA" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff; text-transform:uppercase;">
+          <input type="text" id="perf-uf" maxlength="2" placeholder="BA" required style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff; text-transform:uppercase;">
         </div>
       </div>
       <div style="margin-top:0.85rem; display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
-        <button type="submit" style="padding:0.65rem 1.2rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:700; cursor:pointer;">Salvar Cadastro Completo</button>
+        <button type="submit" style="padding:0.65rem 1.2rem; border-radius:8px; border:none; background:#10b981; color:#09110e; font-weight:800; cursor:pointer;">Salvar Cadastro Completo</button>
         <span id="perfil-feedback" style="font-size:0.85rem;"></span>
       </div>
     </form>
 
-    <div id="box-admin-compradores" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #27272a;">
-      <h3 style="margin-bottom:0.5rem; font-size:1rem; color:#f59e0b;">Controle Admin — Pedidos (Pagos / Aguardando), Lotes e Compradores</h3>
+    <div id="box-admin-compradores" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.08);">
+      <h3 style="margin-bottom:0.5rem; font-size:1rem; color:#f59e0b;">Controle Admin — Pedidos & Compradores</h3>
       <div id="lista-admin-compradores" style="font-size:0.85rem; display:grid; gap:0.5rem;"></div>
     </div>
   `;
@@ -589,15 +585,15 @@ function criarModalCheckout() {
     "position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 1100; overflow-y: auto;";
 
   modalEl.innerHTML = `
-    <div style="background: #18181b; border: 1px solid #323238; border-radius: 14px; padding: 1.4rem; width: 100%; max-width: 470px; color: #fff; position: relative;">
-      <button type="button" id="fechar-checkout" style="position: absolute; top: 0.9rem; right: 0.9rem; background: none; border: none; color: #a8a8b3; font-size: 1.2rem; cursor: pointer;">✕</button>
+    <div style="background: #141821; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 1.4rem; width: 100%; max-width: 470px; color: #fff; position: relative;">
+      <button type="button" id="fechar-checkout" style="position: absolute; top: 0.9rem; right: 0.9rem; background: none; border: none; color: #9aa3b2; font-size: 1.2rem; cursor: pointer;">✕</button>
       <h3 style="margin: 0 0 0.35rem;">💳 Finalizar Pagamento</h3>
       <p id="chk-titulo-carta" style="margin: 0; font-weight: 700; color: #f4f4f5;"></p>
-      <p id="chk-valor-total" style="margin: 0.25rem 0 1rem; font-size: 1.2rem; font-weight: 800; color: #10b981;"></p>
+      <p id="chk-valor-total" style="margin: 0.25rem 0 1rem; font-size: 1.2rem; font-weight: 800; color: #34d399;"></p>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1rem;">
         <button type="button" id="tab-pix" style="padding: 0.65rem; border-radius: 8px; border: 2px solid #10b981; background: #10b98122; color: #10b981; font-weight: 700; cursor: pointer;">⚡ Pix (QR Code)</button>
-        <button type="button" id="tab-cartao" style="padding: 0.65rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #e4e4e7; font-weight: 700; cursor: pointer;">💳 Cartão de Crédito</button>
+        <button type="button" id="tab-cartao" style="padding: 0.65rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: #1b202c; color: #e4e4e7; font-weight: 700; cursor: pointer;">💳 Cartão de Crédito</button>
       </div>
 
       <div id="painel-pix" style="text-align: center;">
@@ -605,25 +601,25 @@ function criarModalCheckout() {
           <img id="chk-qr-pix" alt="QR Code Pix" style="width: 190px; height: 190px; display: block;">
         </div>
         <div style="text-align: left; margin-bottom: 0.75rem;">
-          <label style="display: block; font-size: 0.78rem; color: #a8a8b3; margin-bottom: 0.25rem;">Pix Copia e Cola (valor exato já incluso):</label>
+          <label style="display: block; font-size: 0.78rem; color: #9aa3b2; margin-bottom: 0.25rem;">Pix Copia e Cola (valor exato já incluso):</label>
           <div style="display: flex; gap: 0.4rem;">
-            <input type="text" id="chk-codigo-pix" readonly style="flex: 1; padding: 0.55rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #a8a8b3; font-size: 0.78rem;">
+            <input type="text" id="chk-codigo-pix" readonly style="flex: 1; padding: 0.55rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: #1b202c; color: #9aa3b2; font-size: 0.78rem;">
             <button type="button" id="btn-copiar-pix" style="padding: 0.55rem 0.85rem; border-radius: 8px; border: none; background: #27272a; color: #fff; font-weight: 700; cursor: pointer;">Copiar</button>
           </div>
         </div>
-        <button type="button" id="btn-confirmar-pix" style="width: 100%; padding: 0.8rem; border-radius: 8px; border: none; background: #10b981; color: #111; font-weight: 800; cursor: pointer;">
+        <button type="button" id="btn-confirmar-pix" style="width: 100%; padding: 0.8rem; border-radius: 10px; border: none; background: #10b981; color: #09110e; font-weight: 800; cursor: pointer;">
           ✅ Já fiz o Pix — Reservar / Confirmar Pedido
         </button>
       </div>
 
       <div id="painel-cartao" style="display: none;">
-        <div style="padding: 0.9rem; border-radius: 10px; border: 1px solid #323238; background: #121214; margin-bottom: 0.85rem; font-size: 0.88rem; color: #d4d4d8;">
+        <div style="padding: 0.9rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: #1b202c; margin-bottom: 0.85rem; font-size: 0.88rem; color: #d4d4d8;">
           Você será direcionado ao ambiente seguro de pagamento para escolher o parcelamento no <strong>Cartão de Crédito</strong>.
         </div>
-        <a id="btn-link-cartao" href="#" target="_blank" rel="noopener noreferrer" style="display: block; text-align: center; text-decoration: none; width: 100%; padding: 0.8rem; border-radius: 8px; background: #3b82f6; color: #fff; font-weight: 800; margin-bottom: 0.6rem;">
+        <a id="btn-link-cartao" href="#" target="_blank" rel="noopener noreferrer" style="display: block; text-align: center; text-decoration: none; width: 100%; padding: 0.8rem; border-radius: 10px; background: #3b82f6; color: #fff; font-weight: 800; margin-bottom: 0.6rem;">
           Abrir Pagamento no Cartão ↗
         </a>
-        <button type="button" id="btn-confirmar-cartao" style="width: 100%; padding: 0.7rem; border-radius: 8px; border: 1px solid #3b82f6; background: transparent; color: #60a5fa; font-weight: 700; cursor: pointer;">
+        <button type="button" id="btn-confirmar-cartao" style="width: 100%; padding: 0.7rem; border-radius: 10px; border: 1px solid #3b82f6; background: transparent; color: #60a5fa; font-weight: 700; cursor: pointer;">
           ✅ Concluí o pagamento no Cartão
         </button>
       </div>
@@ -649,8 +645,8 @@ function criarModalCheckout() {
     tabPix.style.border = "2px solid #10b981";
     tabPix.style.background = "#10b98122";
     tabPix.style.color = "#10b981";
-    tabCartao.style.border = "1px solid #323238";
-    tabCartao.style.background = "#121214";
+    tabCartao.style.border = "1px solid rgba(255,255,255,0.12)";
+    tabCartao.style.background = "#1b202c";
     tabCartao.style.color = "#e4e4e7";
   };
 
@@ -660,8 +656,8 @@ function criarModalCheckout() {
     tabCartao.style.border = "2px solid #3b82f6";
     tabCartao.style.background = "#3b82f622";
     tabCartao.style.color = "#60a5fa";
-    tabPix.style.border = "1px solid #323238";
-    tabPix.style.background = "#121214";
+    tabPix.style.border = "1px solid rgba(255,255,255,0.12)";
+    tabPix.style.background = "#1b202c";
     tabPix.style.color = "#e4e4e7";
   };
 
@@ -678,18 +674,59 @@ function criarModalCheckout() {
     const fb = document.getElementById("chk-feedback");
 
     try {
-      await updateDoc(doc(db, "lotes", loteCheckoutAtual.id), {
-        lanceAtual: valorCheckoutAtual,
-        ultimoLicitante: primeiroNome(perfilUsuario.nomeCompleto),
-        ultimoLicitanteUid: usuarioAtual.uid,
-        fimEm: Date.now() - 1000,
-        vendidoPorCompraDireta: true,
+      const itensPedido =
+        carrinho.length > 0
+          ? carrinho.map((item) => ({
+              id: item.id,
+              titulo: item.titulo,
+              preco: Number(item.preco || 0),
+              imagem: item.imagem || ""
+            }))
+          : [
+              {
+                id: loteCheckoutAtual.id,
+                titulo: loteCheckoutAtual.titulo,
+                preco: valorCheckoutAtual,
+                imagem: loteCheckoutAtual.imagem || ""
+              }
+            ];
+
+      const statusInicial = `Aguardando conferência (${metodoPagamento})`;
+
+      // Registro permanente na coleção "pedidos" (não apaga mesmo se remover a carta da vitrine)
+      await addDoc(collection(db, "pedidos"), {
+        titulo: loteCheckoutAtual.titulo,
+        itens: itensPedido,
+        valorTotal: valorCheckoutAtual,
+        compradorUid: usuarioAtual.uid,
+        compradorNome: perfilUsuario.nomeCompleto,
+        compradorCpf: perfilUsuario.cpf || "",
+        compradorWhatsapp: perfilUsuario.whatsapp || "",
+        enderecoEntrega: `${perfilUsuario.logradouro || ""}, ${perfilUsuario.numero || ""} ${perfilUsuario.complemento ? "- " + perfilUsuario.complemento : ""} — ${perfilUsuario.bairro || ""}, ${perfilUsuario.cidade || ""}/${perfilUsuario.uf || ""} (CEP: ${perfilUsuario.cep || "-"})`,
         formaPagamento: metodoPagamento,
-        statusPagamento: `Aguardando conferência (${metodoPagamento})`
+        statusPagamento: statusInicial,
+        criadoEm: Date.now()
       });
 
+      for (const item of itensPedido) {
+        await updateDoc(doc(db, "lotes", item.id), {
+          lanceAtual: item.preco,
+          ultimoLicitante: primeiroNome(perfilUsuario.nomeCompleto),
+          ultimoLicitanteUid: usuarioAtual.uid,
+          fimEm: Date.now() - 1000,
+          vendidoPorCompraDireta: true,
+          formaPagamento: metodoPagamento,
+          statusPagamento: statusInicial
+        });
+      }
+
+      if (carrinho.length > 0) {
+        carrinho = [];
+        atualizarBadgeCarrinho();
+      }
+
       fb.style.color = "#10b981";
-      fb.innerText = "Pedido registrado! Status: Aguardando conferência do pagamento.";
+      fb.innerText = "Pedido registrado permanentemente! Status: Aguardando conferência.";
       setTimeout(() => {
         modalEl.classList.add("escondido");
       }, 1500);
@@ -731,15 +768,16 @@ function abrirCheckout(lote, valorFinal) {
   document.getElementById("modal-checkout").classList.remove("escondido");
 }
 
-// --- Painel Admin com Resumo de Pedidos (Pagos / Aguardando / Enviados) ---
+// --- Painel Admin (Histórico Permanente de Pedidos + Compradores) ---
 async function carregarListaCompradoresAdmin() {
   const container = document.getElementById("lista-admin-compradores");
   if (!container || !ehAdminAtual) return;
   container.innerHTML = "Carregando pedidos e cadastros...";
 
   try {
-    const [snapUsuarios, snapLotes] = await Promise.all([
+    const [snapUsuarios, snapPedidos, snapLotes] = await Promise.all([
       getDocs(collection(db, "usuarios")),
+      getDocs(collection(db, "pedidos")),
       getDocs(collection(db, "lotes"))
     ]);
 
@@ -748,47 +786,68 @@ async function carregarListaCompradoresAdmin() {
       usuariosPorUid[docSnap.id] = docSnap.data();
     });
 
-    const listaLotes = [];
-    snapLotes.forEach((docSnap) => {
-      listaLotes.push({ id: docSnap.id, ...docSnap.data() });
+    const pedidos = [];
+    snapPedidos.forEach((docSnap) => {
+      pedidos.push({ id: docSnap.id, origem: "pedidos", ...docSnap.data() });
     });
 
-    const pedidos = listaLotes.filter((l) => Boolean(l.ultimoLicitanteUid));
+    snapLotes.forEach((docSnap) => {
+      const l = { id: docSnap.id, ...docSnap.data() };
+      const jaRegistrado = pedidos.some(
+        (p) => Array.isArray(p.itens) && p.itens.some((it) => it.id === l.id)
+      );
+      if (l.ultimoLicitanteUid && !jaRegistrado) {
+        pedidos.push({
+          id: l.id,
+          origem: "lotes",
+          titulo: l.titulo,
+          valorTotal: Number(l.lanceAtual || 0),
+          compradorUid: l.ultimoLicitanteUid,
+          compradorNome: l.ultimoLicitante,
+          formaPagamento: l.formaPagamento || "Leilão",
+          statusPagamento: l.statusPagamento || "Aguardando pagamento",
+          criadoEm: l.criadoEm || 0
+        });
+      }
+    });
+
+    pedidos.sort((a, b) => Number(b.criadoEm || 0) - Number(a.criadoEm || 0));
+
     const qtdAguardando = pedidos.filter(
-      (l) => normalizarCategoriaStatus(l.statusPagamento) === "aguardando"
+      (p) => normalizarCategoriaStatus(p.statusPagamento) === "aguardando"
     ).length;
     const qtdPagos = pedidos.filter(
-      (l) => normalizarCategoriaStatus(l.statusPagamento) === "pago"
+      (p) => normalizarCategoriaStatus(p.statusPagamento) === "pago"
     ).length;
     const qtdEnviados = pedidos.filter(
-      (l) => normalizarCategoriaStatus(l.statusPagamento) === "enviado"
+      (p) => normalizarCategoriaStatus(p.statusPagamento) === "enviado"
     ).length;
     const totalPagoReais = pedidos
-      .filter((l) => ["pago", "enviado"].includes(normalizarCategoriaStatus(l.statusPagamento)))
-      .reduce((acc, l) => acc + Number(l.lanceAtual || 0), 0);
+      .filter((p) => ["pago", "enviado"].includes(normalizarCategoriaStatus(p.statusPagamento)))
+      .reduce((acc, p) => acc + Number(p.valorTotal || 0), 0);
 
     container.innerHTML = "";
 
     const barraResumo = document.createElement("div");
     barraResumo.style.cssText =
-      "display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.75rem; border-radius:8px; border:1px solid #323238; background:#121214;";
+      "display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.75rem; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background:#1b202c;";
 
     barraResumo.innerHTML = `
       <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
-        <button type="button" data-filtro="todos" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:6px; border:1px solid #52525b; background:${filtroStatusAdmin === "todos" ? "#f59e0b" : "#18181b"}; color:${filtroStatusAdmin === "todos" ? "#111" : "#fff"}; font-weight:700; cursor:pointer;">
+        <button type="button" data-filtro="todos" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:8px; border:1px solid #52525b; background:${filtroStatusAdmin === "todos" ? "#f59e0b" : "#141821"}; color:${filtroStatusAdmin === "todos" ? "#111" : "#fff"}; font-weight:700; cursor:pointer;">
           Todos (${pedidos.length})
         </button>
-        <button type="button" data-filtro="aguardando" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:6px; border:1px solid #f59e0b66; background:${filtroStatusAdmin === "aguardando" ? "#f59e0b" : "#18181b"}; color:${filtroStatusAdmin === "aguardando" ? "#111" : "#fbbf24"}; font-weight:700; cursor:pointer;">
-          ⏳ Aguardando Pagamento (${qtdAguardando})
+        <button type="button" data-filtro="aguardando" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:8px; border:1px solid #f59e0b66; background:${filtroStatusAdmin === "aguardando" ? "#f59e0b" : "#141821"}; color:${filtroStatusAdmin === "aguardando" ? "#111" : "#fbbf24"}; font-weight:700; cursor:pointer;">
+          ⏳ Aguardando (${qtdAguardando})
         </button>
-        <button type="button" data-filtro="pago" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:6px; border:1px solid #10b98166; background:${filtroStatusAdmin === "pago" ? "#10b981" : "#18181b"}; color:${filtroStatusAdmin === "pago" ? "#111" : "#10b981"}; font-weight:700; cursor:pointer;">
+        <button type="button" data-filtro="pago" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:8px; border:1px solid #10b98166; background:${filtroStatusAdmin === "pago" ? "#10b981" : "#141821"}; color:${filtroStatusAdmin === "pago" ? "#111" : "#10b981"}; font-weight:700; cursor:pointer;">
           ✅ Pagos (${qtdPagos})
         </button>
-        <button type="button" data-filtro="enviado" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:6px; border:1px solid #3b82f666; background:${filtroStatusAdmin === "enviado" ? "#3b82f6" : "#18181b"}; color:${filtroStatusAdmin === "enviado" ? "#fff" : "#60a5fa"}; font-weight:700; cursor:pointer;">
+        <button type="button" data-filtro="enviado" class="btn-filtro-pedido" style="padding:0.4rem 0.7rem; border-radius:8px; border:1px solid #3b82f666; background:${filtroStatusAdmin === "enviado" ? "#3b82f6" : "#141821"}; color:${filtroStatusAdmin === "enviado" ? "#fff" : "#60a5fa"}; font-weight:700; cursor:pointer;">
           📦 Enviados (${qtdEnviados})
         </button>
       </div>
-      <div style="color:#10b981; font-weight:700;">
+      <div style="color:#34d399; font-weight:700;">
         Recebido confirmado: ${formatarMoeda(totalPagoReais)}
       </div>
     `;
@@ -802,53 +861,61 @@ async function carregarListaCompradoresAdmin() {
 
     container.appendChild(barraResumo);
 
-    const pedidosFiltrados = pedidos.filter((l) => {
+    const pedidosFiltrados = pedidos.filter((p) => {
       if (filtroStatusAdmin === "todos") return true;
-      return normalizarCategoriaStatus(l.statusPagamento) === filtroStatusAdmin;
+      return normalizarCategoriaStatus(p.statusPagamento) === filtroStatusAdmin;
     });
 
     const tituloPedidos = document.createElement("h4");
     tituloPedidos.style.cssText = "margin: 0.35rem 0 0.1rem; color: #fbbf24;";
-    tituloPedidos.innerText = "🧾 Pedidos de Compradores / Vencedores";
+    tituloPedidos.innerText = "🧾 Histórico Permanente de Pedidos";
     container.appendChild(tituloPedidos);
 
     if (pedidosFiltrados.length === 0) {
-      container.innerHTML += "<p style='color:#a8a8b3;'>Nenhum pedido encontrado para este filtro.</p>";
+      container.innerHTML += "<p style='color:#9aa3b2;'>Nenhum pedido encontrado para este filtro.</p>";
     } else {
-      pedidosFiltrados.forEach((lote) => {
-        const comprador = usuariosPorUid[lote.ultimoLicitanteUid];
-        const statusAtual = lote.statusPagamento || "Aguardando pagamento";
+      pedidosFiltrados.forEach((pedido) => {
+        const comprador = usuariosPorUid[pedido.compradorUid];
+        const statusAtual = pedido.statusPagamento || "Aguardando pagamento";
         const badge = estiloBadgeStatus(statusAtual);
         const cat = normalizarCategoriaStatus(statusAtual);
 
+        const listaItensTexto =
+          Array.isArray(pedido.itens) && pedido.itens.length > 1
+            ? `<div style="font-size:0.8rem; color:#d4d4d8; margin:0.2rem 0;">Itens: ${pedido.itens.map((i) => i.titulo).join(" • ")}</div>`
+            : "";
+
+        const enderecoTexto =
+          pedido.enderecoEntrega ||
+          (comprador
+            ? `${comprador.logradouro || ""}, ${comprador.numero || ""} ${comprador.complemento ? "- " + comprador.complemento : ""} — ${comprador.bairro || ""}, ${comprador.cidade || ""}/${comprador.uf || ""} (${comprador.cep || "-"})`
+            : "");
+
         const cardPedido = document.createElement("div");
         cardPedido.style.cssText =
-          "padding:0.75rem; border-radius:8px; border:1px solid #323238; background:#121214; display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.75rem; align-items:center;";
+          "padding:0.75rem; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background:#1b202c; display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.75rem; align-items:center;";
 
         cardPedido.innerHTML = `
           <div>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.45rem; margin-bottom:0.2rem;">
-              <strong>${lote.titulo}</strong> ${lote.idioma ? `<small style="color:#60a5fa;">[${lote.idioma}]</small>` : ""}
+              <strong>${pedido.titulo}</strong>
               <span style="padding:0.15rem 0.5rem; border-radius:999px; font-size:0.75rem; font-weight:700; background:${badge.bg}; color:${badge.color}; border:1px solid ${badge.border};">
                 ${statusAtual}
               </span>
-              ${lote.formaPagamento ? `<small style="color:#a8a8b3;">(${lote.formaPagamento})</small>` : ""}
+              ${pedido.formaPagamento ? `<small style="color:#9aa3b2;">(${pedido.formaPagamento})</small>` : ""}
             </div>
-            Valor: <strong>${formatarMoeda(lote.lanceAtual)}</strong> | Comprador: <strong>${comprador ? comprador.nomeCompleto : lote.ultimoLicitante}</strong><br>
-            ${
-              comprador
-                ? `WhatsApp: <strong>${comprador.whatsapp || "-"}</strong> | CPF: <strong>${comprador.cpf || "-"}</strong><br>
-                   Entrega: ${comprador.logradouro || ""}, ${comprador.numero || ""} ${comprador.complemento ? "- " + comprador.complemento : ""} — ${comprador.bairro || ""}, ${comprador.cidade || ""}/${comprador.uf || ""} (${comprador.cep || "-"})`
-                : ""
-            }
+            ${listaItensTexto}
+            Valor: <strong>${formatarMoeda(pedido.valorTotal)}</strong> | Comprador: <strong>${comprador ? comprador.nomeCompleto : pedido.compradorNome}</strong><br>
+            WhatsApp: <strong>${pedido.compradorWhatsapp || comprador?.whatsapp || "-"}</strong> | CPF: <strong>${pedido.compradorCpf || comprador?.cpf || "-"}</strong><br>
+            ${enderecoTexto ? `Entrega: ${enderecoTexto}` : ""}
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
             ${
               cat === "aguardando"
-                ? `<button type="button" class="btn-marcar-pago" style="padding:0.45rem 0.7rem; border-radius:6px; border:none; background:#10b981; color:#111; font-weight:700; cursor:pointer;">✓ Marcar Pago</button>`
+                ? `<button type="button" class="btn-marcar-pago" style="padding:0.45rem 0.7rem; border-radius:8px; border:none; background:#10b981; color:#09110e; font-weight:800; cursor:pointer;">✓ Marcar Pago</button>`
                 : ""
             }
-            <select class="select-status-lote" style="padding:0.45rem; border-radius:6px; border:1px solid #323238; background:#18181b; color:#fff;">
+            <select class="select-status-lote" style="padding:0.45rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#141821; color:#fff;">
               <option value="Aguardando pagamento" ${statusAtual === "Aguardando pagamento" ? "selected" : ""}>Aguardando pagamento</option>
               <option value="Aguardando conferência (Pix)" ${statusAtual === "Aguardando conferência (Pix)" ? "selected" : ""}>Aguardando conferência (Pix)</option>
               <option value="Aguardando conferência (Cartão de Crédito)" ${statusAtual === "Aguardando conferência (Cartão de Crédito)" ? "selected" : ""}>Aguardando conferência (Cartão)</option>
@@ -858,18 +925,25 @@ async function carregarListaCompradoresAdmin() {
           </div>
         `;
 
-        const btnPago = cardPedido.querySelector(".btn-marcar-pago");
-        if (btnPago) {
-          btnPago.onclick = async () => {
-            await updateDoc(doc(db, "lotes", lote.id), { statusPagamento: "Pago" });
-            await carregarListaCompradoresAdmin();
-          };
-        }
-
-        cardPedido.querySelector(".select-status-lote").onchange = async (e) => {
-          await updateDoc(doc(db, "lotes", lote.id), { statusPagamento: e.target.value });
+        const atualizarStatusPedido = async (novoStatus) => {
+          await updateDoc(doc(db, pedido.origem, pedido.id), { statusPagamento: novoStatus });
+          if (Array.isArray(pedido.itens)) {
+            for (const item of pedido.itens) {
+              try {
+                await updateDoc(doc(db, "lotes", item.id), { statusPagamento: novoStatus });
+              } catch (_) {}
+            }
+          }
           await carregarListaCompradoresAdmin();
         };
+
+        const btnPago = cardPedido.querySelector(".btn-marcar-pago");
+        if (btnPago) {
+          btnPago.onclick = () => atualizarStatusPedido("Pago");
+        }
+
+        cardPedido.querySelector(".select-status-lote").onchange = (e) =>
+          atualizarStatusPedido(e.target.value);
 
         container.appendChild(cardPedido);
       });
@@ -889,7 +963,7 @@ async function carregarListaCompradoresAdmin() {
     listaUsers.forEach((u) => {
       const item = document.createElement("div");
       item.style.cssText =
-        "padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214;";
+        "padding:0.65rem; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background:#1b202c;";
       item.innerHTML = `
         <strong>${u.nomeCompleto || "Sem nome"}</strong> (${u.email || ""})<br>
         CPF: <strong>${u.cpf || "-"}</strong> | WhatsApp: <strong>${u.whatsapp || "-"}</strong><br>
@@ -947,8 +1021,8 @@ function atualizarEstadoVisualConta() {
   }
 
   if (perfilEstaCompleto(perfilUsuario)) {
-    statusTexto.innerText = `Conectado: ${perfilUsuario.nomeCompleto} (${usuarioAtual.email})${ehAdminAtual ? " [ADMIN]" : ""}`;
-    statusAlerta.style.color = "#10b981";
+    statusTexto.innerText = `Conectado: ${perfilUsuario.nomeCompleto}${ehAdminAtual ? " [ADMIN]" : ""}`;
+    statusAlerta.style.color = "#34d399";
     statusAlerta.innerText = "Cadastro verificado — liberado para lances e compras!";
     formPerfil.style.display = "none";
   } else {
@@ -979,7 +1053,7 @@ onAuthStateChanged(auth, async (user) => {
   renderizarLotes();
 });
 
-// --- Cadastro de Cartas / Lotes (Idioma + Condição + Arte Oficial + Fotos Reais) ---
+// --- Cadastro de Cartas / Lotes ---
 const gridLotes = document.getElementById("grid-lotes");
 const resultadosApi = document.getElementById("resultados-api");
 const inputBusca = document.getElementById("busca-carta");
@@ -992,12 +1066,12 @@ const formLance = document.getElementById("form-lance");
 function configurarSeletorIdioma() {
   if (!inputBusca || document.getElementById("idioma-busca")) return;
 
-  inputBusca.placeholder = "Nome, número (ex: 78/110) ou charizard ex...";
+  inputBusca.placeholder = "Ex: Charizard, Pikachu ou 78/110...";
 
   const select = document.createElement("select");
   select.id = "idioma-busca";
   select.style.cssText =
-    "padding: 0.75rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #fff; font-size: 0.95rem;";
+    "padding: 0.75rem 0.85rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: #1b202c; color: #f3f5f8; font-size: 0.92rem;";
   select.innerHTML = `
     <option value="en">Inglês (EN)</option>
     <option value="pt">Português (PT)</option>
@@ -1007,8 +1081,8 @@ function configurarSeletorIdioma() {
     <option value="de">Alemão (DE)</option>
     <option value="it">Italiano (IT)</option>
     <option value="ko">Coreano (KO)</option>
-    <option value="zh-tw">Chinês Tradicional (ZH-TW)</option>
-    <option value="zh-cn">Chinês Simplificado (ZH-CN)</option>
+    <option value="zh-tw">Chinês Tradicional</option>
+    <option value="zh-cn">Chinês Simplificado</option>
   `;
 
   inputBusca.parentNode.insertBefore(select, btnBuscarApi);
@@ -1025,7 +1099,7 @@ function renderizarGaleriaPreviewCadastro() {
     const itemApi = document.createElement("div");
     itemApi.style.cssText = "position:relative; text-align:center;";
     itemApi.innerHTML = `
-      <img src="${urlPrincipal}" alt="Capa" style="width:48px; height:66px; object-fit:contain; border-radius:6px; border:1px solid #10b981; background:#121214; display:block;">
+      <img src="${urlPrincipal}" alt="Capa" style="width:48px; height:66px; object-fit:contain; border-radius:6px; border:1px solid #10b981; background:#1b202c; display:block;">
       <small style="font-size:0.65rem; color:#10b981;">Capa</small>
     `;
     container.appendChild(itemApi);
@@ -1035,7 +1109,7 @@ function renderizarGaleriaPreviewCadastro() {
     const itemReal = document.createElement("div");
     itemReal.style.cssText = "position:relative; text-align:center;";
     itemReal.innerHTML = `
-      <img src="${fotoBase64}" alt="Foto Real ${idx + 1}" style="width:48px; height:66px; object-fit:cover; border-radius:6px; border:1px solid #3b82f6; background:#121214; display:block;">
+      <img src="${fotoBase64}" alt="Foto Real ${idx + 1}" style="width:48px; height:66px; object-fit:cover; border-radius:6px; border:1px solid #3b82f6; background:#1b202c; display:block;">
       <button type="button" title="Remover foto" style="position:absolute; top:-5px; right:-5px; width:16px; height:16px; border-radius:50%; border:none; background:#ef4444; color:#fff; font-size:0.65rem; line-height:1; cursor:pointer;">✕</button>
       <small style="font-size:0.65rem; color:#60a5fa;">Real ${idx + 1}</small>
     `;
@@ -1078,15 +1152,15 @@ function criarFormularioCadastro() {
   secao.className = "painel-rapido";
   secao.style.display = "none";
   secao.innerHTML = `
-    <h2>📦 Cadastrar Carta (Leilão ou Venda Avulsa — Admin)</h2>
+    <h2>📦 Novo Anúncio de Carta (Admin)</h2>
     <form id="form-cadastro-lote" novalidate style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; align-items: end;">
       <div>
         <label for="cad-titulo" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Nome da Carta / Edição *</label>
-        <input type="text" id="cad-titulo" placeholder="Ex: Charizard EX (xy2-11)" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <input type="text" id="cad-titulo" placeholder="Ex: Charizard EX (xy2-11)" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
       </div>
       <div>
         <label for="cad-idioma" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Idioma da Carta *</label>
-        <select id="cad-idioma" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <select id="cad-idioma" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
           <option value="PT">Português (PT)</option>
           <option value="EN">Inglês (EN)</option>
           <option value="JA">Japonês (JA)</option>
@@ -1099,7 +1173,7 @@ function criarFormularioCadastro() {
       </div>
       <div>
         <label for="cad-modalidade" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Modalidade *</label>
-        <select id="cad-modalidade" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <select id="cad-modalidade" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
           <option value="leilao">Só Leilão (24h)</option>
           <option value="avulsa">Venda Avulsa (Preço Fixo)</option>
           <option value="hibrido">Leilão + Compre Já</option>
@@ -1107,7 +1181,7 @@ function criarFormularioCadastro() {
       </div>
       <div>
         <label for="cad-condicao" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Condição *</label>
-        <select id="cad-condicao" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <select id="cad-condicao" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
           <option value="M (Mint)">M (Mint)</option>
           <option value="NM (Near Mint)" selected>NM (Near Mint)</option>
           <option value="SP (Slightly Played)">SP (Slightly Played)</option>
@@ -1118,19 +1192,19 @@ function criarFormularioCadastro() {
       </div>
       <div id="wrap-cad-lance">
         <label for="cad-lance" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Lance Inicial (R$) *</label>
-        <input type="number" id="cad-lance" value="30" min="1" step="1" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <input type="number" id="cad-lance" value="30" min="1" step="1" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
       </div>
       <div id="wrap-cad-compre-ja" style="display:none;">
         <label for="cad-compre-ja" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Preço Avulso / Compre Já (R$) *</label>
-        <input type="number" id="cad-compre-ja" placeholder="Ex: 80" min="1" step="1" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <input type="number" id="cad-compre-ja" placeholder="Ex: 80" min="1" step="1" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
       </div>
       <div>
-        <label for="cad-imagem" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Foto Principal (API ou Link)</label>
-        <input type="text" id="cad-imagem" placeholder="Clique na carta acima ou cole link" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#fff;">
+        <label for="cad-imagem" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Foto Principal (Catálogo ou Link)</label>
+        <input type="text" id="cad-imagem" placeholder="Clique na carta acima ou cole link" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#fff;">
       </div>
       <div>
-        <label for="cad-arquivo" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">+ Fotos Reais (Frente / Verso — até 3)</label>
-        <input type="file" id="cad-arquivo" accept="image/*" multiple style="width:100%; padding:0.5rem; border-radius:8px; border:1px solid #323238; background:#121214; color:#a8a8b3; font-size:0.8rem;">
+        <label for="cad-arquivo" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">+ Fotos Reais (até 3)</label>
+        <input type="file" id="cad-arquivo" accept="image/*" multiple style="width:100%; padding:0.5rem; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#1b202c; color:#9aa3b2; font-size:0.8rem;">
       </div>
       <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
         <div id="cad-galeria-preview" style="display:flex; gap:0.45rem; align-items:center;"></div>
@@ -1213,7 +1287,7 @@ function criarFormularioCadastro() {
 
     if (!titulo || galeriaFotos.length === 0) {
       feedback.style.color = "#ef4444";
-      feedback.innerText = "Preencha o nome da carta e adicione pelo menos uma foto (API ou foto real).";
+      feedback.innerText = "Preencha o nome da carta e adicione pelo menos uma foto.";
       return;
     }
 
@@ -1267,7 +1341,7 @@ function criarFormularioCadastro() {
   });
 }
 
-// --- Busca de Cartas na API TCGdex ---
+// --- Busca de Cartas no Catálogo ---
 function normalizarTermoBusca(termoBruto) {
   return termoBruto.replace(/([a-zA-Z]{3,})-(ex|gx|v|vmax|vstar)\b/gi, "$1 $2").trim();
 }
@@ -1362,7 +1436,7 @@ async function buscarCartasNaApi() {
     return;
   }
 
-  resultadosApi.innerHTML = `<p style="color:#a8a8b3;">Buscando "${termoOriginal}" (${idiomaEscolhido.toUpperCase()})...</p>`;
+  resultadosApi.innerHTML = `<p style="color:#9aa3b2;">Buscando "${termoOriginal}" (${idiomaEscolhido.toUpperCase()})...</p>`;
 
   try {
     const parsed = interpretarBusca(termoOriginal);
@@ -1377,7 +1451,7 @@ async function buscarCartasNaApi() {
     const cartas = lista.slice(0, 36);
 
     if (cartas.length === 0) {
-      resultadosApi.innerHTML = `<p style="color:#fbbf24;">Nenhuma carta encontrada para "${termoOriginal}". Você pode cadastrar manualmente tirando fotos abaixo.</p>`;
+      resultadosApi.innerHTML = `<p style="color:#fbbf24;">Nenhuma carta encontrada para "${termoOriginal}".</p>`;
       return;
     }
 
@@ -1392,7 +1466,7 @@ async function buscarCartasNaApi() {
           <p>${carta.name}</p>
           <small>${carta.id || ""} • #${carta.localId || "?"} [${idiomaUsado.toUpperCase()}]</small>
         </div>
-        <button type="button" class="btn-usar-carta">Usar no Cadastro</button>
+        <button type="button" class="btn-usar-carta">Usar no Anúncio</button>
       `;
 
       div.querySelector(".btn-usar-carta").onclick = () => {
@@ -1413,7 +1487,7 @@ async function buscarCartasNaApi() {
 
         if (feedback) {
           feedback.style.color = "#fbbf24";
-          feedback.innerText = `Carta "${carta.name}" selecionada! Você pode anexar fotos reais da carta abaixo antes de publicar.`;
+          feedback.innerText = `Carta "${carta.name}" selecionada! Anexe fotos reais abaixo se desejar.`;
         }
         document.getElementById("secao-cadastro-lote")?.scrollIntoView({ behavior: "smooth" });
       };
@@ -1425,7 +1499,7 @@ async function buscarCartasNaApi() {
   }
 }
 
-// --- Lotes e Vendas em Tempo Real (Firestore) ---
+// --- Lotes e Vendas em Tempo Real ---
 function formatarTempo(ms) {
   if (ms <= 0) return "ENCERRADO";
   const totalSegundos = Math.floor(ms / 1000);
@@ -1459,7 +1533,7 @@ function renderizarLotes() {
   const agora = Date.now();
 
   if (lotes.length === 0) {
-    gridLotes.innerHTML = `<p style="color:#a8a8b3;">Nenhuma carta ativa no momento.</p>`;
+    gridLotes.innerHTML = `<p style="color:#9aa3b2;">Nenhuma carta ativa no momento.</p>`;
     return;
   }
 
@@ -1485,27 +1559,27 @@ function renderizarLotes() {
     if (vendidoDireto) {
       blocoAcoes =
         ehVencedorAtual && catStatus === "aguardando"
-          ? `<button type="button" class="btn-pagar-vencedor" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#f59e0b; color:#111; font-weight:800; cursor:pointer;">💳 Concluir Pagamento (${formatarMoeda(lote.lanceAtual)})</button>`
+          ? `<button type="button" class="btn-pagar-vencedor" style="width:100%; padding:0.75rem; border-radius:10px; border:none; background:#f59e0b; color:#111; font-weight:800; cursor:pointer;">💳 Concluir Pagamento (${formatarMoeda(lote.lanceAtual)})</button>`
           : `<button type="button" class="btn-lance" disabled style="background:#3f3f46; color:#d4d4d8;">
                ${catStatus === "aguardando" ? "Reservado — Aguardando Pagamento" : `Vendido (${statusAtual})`}
              </button>`;
     } else if (encerrado) {
       blocoAcoes =
         ehVencedorAtual && catStatus === "aguardando"
-          ? `<button type="button" class="btn-pagar-vencedor" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;">💳 Pagar Arremate (${formatarMoeda(lote.lanceAtual)})</button>`
+          ? `<button type="button" class="btn-pagar-vencedor" style="width:100%; padding:0.75rem; border-radius:10px; border:none; background:#10b981; color:#09110e; font-weight:800; cursor:pointer;">💳 Pagar Arremate (${formatarMoeda(lote.lanceAtual)})</button>`
           : `<button type="button" class="btn-lance" disabled>${temComprador ? `Encerrado (${statusAtual})` : "Leilão Encerrado"}</button>`;
     } else if (modalidade === "avulsa") {
       blocoAcoes = `
-        <button type="button" class="btn-add-carrinho" style="width:100%; padding:0.75rem; border-radius:8px; border:none; background:#10b981; color:#111; font-weight:800; cursor:pointer;">
-          🛒 Adicionar ao Carrinho (${formatarMoeda(lote.precoCompreJa || lote.lanceAtual)})
+        <button type="button" class="btn-add-carrinho" style="width:100%; padding:0.72rem; border-radius:10px; border:none; background:#10b981; color:#09110e; font-weight:800; cursor:pointer;">
+          🛒 Adicionar (${formatarMoeda(lote.precoCompreJa || lote.lanceAtual)})
         </button>
       `;
     } else if (modalidade === "hibrido") {
       blocoAcoes = `
-        <div style="display:grid; gap:0.5rem;">
+        <div style="display:grid; gap:0.45rem;">
           <button type="button" class="btn-lance">Dar Lance (+R$ ${lote.incrementoMinimo})</button>
-          <button type="button" class="btn-add-carrinho" style="width:100%; padding:0.65rem; border-radius:8px; border:1px solid #10b981; background:#10b98122; color:#34d399; font-weight:700; cursor:pointer;">
-            🛒 Adicionar ao Carrinho (${formatarMoeda(lote.precoCompreJa)})
+          <button type="button" class="btn-add-carrinho" style="width:100%; padding:0.65rem; border-radius:10px; border:1px solid #10b981; background:#10b98122; color:#34d399; font-weight:700; cursor:pointer;">
+            🛒 Carrinho (${formatarMoeda(lote.precoCompreJa)})
           </button>
         </div>
       `;
@@ -1517,14 +1591,14 @@ function renderizarLotes() {
 
     const seloPedidoHtml =
       vendidoDireto || (encerrado && temComprador)
-        ? `<div style="margin:0.4rem 0; padding:0.25rem 0.5rem; border-radius:6px; font-size:0.75rem; font-weight:700; background:${badgeStatus.bg}; color:${badgeStatus.color}; border:1px solid ${badgeStatus.border};">
+        ? `<div style="margin:0.2rem 0; padding:0.25rem 0.5rem; border-radius:6px; font-size:0.75rem; font-weight:700; background:${badgeStatus.bg}; color:${badgeStatus.color}; border:1px solid ${badgeStatus.border};">
              Status: ${statusAtual}
            </div>`
         : "";
 
     const miniaturasHtml =
       listaFotos.length > 1
-        ? `<div style="display:flex; justify-content:center; gap:0.4rem; padding:0.45rem 0.5rem 0; background:#121214;">
+        ? `<div style="display:flex; justify-content:center; gap:0.4rem; padding:0.45rem 0.5rem 0; background:#0d1017;">
              ${listaFotos
                .map(
                  (fotoUrl, idx) => `
@@ -1533,7 +1607,7 @@ function renderizarLotes() {
                      data-idx="${idx}"
                      class="thumb-lote"
                      title="${idx === 0 ? "Foto 1" : `Foto Real ${idx}`}"
-                     style="width:36px; height:48px; object-fit:cover; border-radius:5px; border:${idx === 0 ? "2px solid #10b981" : "1px solid #3f3f46"}; cursor:pointer; background:#18181b;"
+                     style="width:36px; height:48px; object-fit:cover; border-radius:5px; border:${idx === 0 ? "2px solid #10b981" : "1px solid #3f3f46"}; cursor:pointer; background:#141821;"
                    >
                  `
                )
@@ -1552,9 +1626,9 @@ function renderizarLotes() {
       </div>
       ${miniaturasHtml}
       <div class="card-corpo">
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:0.45rem; gap:0.35rem;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.35rem;">
           <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
-            <span class="badge-condicao" style="margin-bottom:0;">${lote.condicao}</span>
+            <span class="badge-condicao">${lote.condicao}</span>
             ${
               lote.idioma
                 ? `<span style="font-size:0.72rem; font-weight:700; padding:0.15rem 0.45rem; border-radius:6px; background:#3b82f622; color:#60a5fa; border:1px solid #3b82f644;">🌐 ${lote.idioma}</span>`
@@ -1562,12 +1636,12 @@ function renderizarLotes() {
             }
           </div>
           <div style="display:flex; gap:0.35rem; align-items:center;">
-            <span style="font-size:0.72rem; padding:0.15rem 0.45rem; border-radius:6px; background:#27272a; color:#d4d4d8;">
-              ${modalidade === "avulsa" ? "Venda Avulsa" : modalidade === "hibrido" ? "Leilão + Compre Já" : "Leilão"}
+            <span style="font-size:0.72rem; padding:0.15rem 0.45rem; border-radius:6px; background:#1b202c; color:#d4d4d8;">
+              ${modalidade === "avulsa" ? "Avulsa" : modalidade === "hibrido" ? "Híbrido" : "Leilão"}
             </span>
             ${
               ehAdminAtual
-                ? `<button type="button" class="btn-excluir-lote" title="Remover" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.9rem;">✕</button>`
+                ? `<button type="button" class="btn-excluir-lote" title="Remover" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.95rem;">✕</button>`
                 : ""
             }
           </div>
@@ -1584,7 +1658,7 @@ function renderizarLotes() {
           modalidade !== "avulsa" && !vendidoDireto
             ? `<div class="cronometro ${encerrado ? "encerrado" : ""}" id="timer-${lote.id}">⏱️ ${formatarTempo(tempoRestante)}</div>`
             : !vendidoDireto
-            ? `<div style="font-size:0.8rem; color:#10b981; margin:0.45rem 0;">⚡ Entrega imediata após pagamento</div>`
+            ? `<div style="font-size:0.78rem; color:#34d399;">⚡ Envio imediato após pagamento</div>`
             : ""
         }
         ${blocoAcoes}
@@ -1613,7 +1687,7 @@ function renderizarLotes() {
     const btnExcluir = card.querySelector(".btn-excluir-lote");
     if (btnExcluir) {
       btnExcluir.onclick = async () => {
-        if (confirm(`Excluir "${lote.titulo}"?`)) {
+        if (confirm(`Remover "${lote.titulo}" da vitrine? (O histórico de vendas já concluídas permanece salvo no Painel Admin.)`)) {
           await deleteDoc(doc(db, "lotes", lote.id));
         }
       };
@@ -1720,6 +1794,21 @@ if (inputBusca) {
   });
 }
 
+function criarRodape() {
+  if (document.getElementById("rodape-leilao")) return;
+  const footer = document.createElement("footer");
+  footer.id = "rodape-leilao";
+  footer.innerHTML = `
+    <div>
+      <strong style="color:#f3f5f8;">Leilão & Vitrine Pokémon TCG</strong> — Pagamentos via Pix e Cartão • Envio seguro com cadastro verificado
+    </div>
+    <div>
+      Desenvolvido por <strong>Leonardo Gomes</strong>
+    </div>
+  `;
+  document.body.appendChild(footer);
+}
+
 setInterval(() => {
   const agora = Date.now();
   lotes.forEach((lote) => {
@@ -1739,4 +1828,5 @@ criarPainelConta();
 configurarSeletorIdioma();
 criarFormularioCadastro();
 atualizarBadgeCarrinho();
+criarRodape();
 escutarLotesTempoReal();

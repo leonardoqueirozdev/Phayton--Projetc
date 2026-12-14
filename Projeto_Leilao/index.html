@@ -3,64 +3,73 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Leilão Pokémon TCG — Vitrine Oficial</title>
+  <title>Leilão &amp; Vitrine Pokémon TCG</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header style="max-width: 1100px; margin: 1.5rem auto 0; padding: 0 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-    <div>
-      <h1 style="margin: 0; font-size: 1.6rem;">⚡ Leilão Pokémon TCG</h1>
-      <p style="margin: 0.25rem 0 0; color: #a8a8b3; font-size: 0.9rem;">Lances em tempo real • Cadastro verificado com CPF e endereço</p>
+  <header class="topo-site">
+    <div class="topo-container">
+      <div class="marca-site">
+        <h1>⚡ Leilão &amp; Vitrine Pokémon TCG</h1>
+        <p>Lances ao vivo, venda avulsa e envio com cadastro verificado</p>
+      </div>
     </div>
   </header>
 
-  <main style="max-width: 1100px; margin: 1rem auto 3rem; padding: 0 1rem;">
-    <!-- Busca de Cartas na API TCGdex -->
-    <section class="painel-rapido" style="margin-bottom: 1.5rem;">
-      <h2>🔍 Buscar Carta na API (TCGdex)</h2>
-      <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+  <main class="conteudo-principal">
+    <section class="painel-rapido secao-busca" aria-labelledby="titulo-busca">
+      <h2 id="titulo-busca">🔎 Buscar Carta no Catálogo</h2>
+      <div class="barra-busca-wrap">
+        <label for="busca-carta" class="sr-only">Nome, número ou código da carta</label>
         <input
-          type="text"
+          type="search"
           id="busca-carta"
-          placeholder="Nome, número (ex: 02/102) ou charizard ex..."
-          style="flex: 1; min-width: 220px; padding: 0.75rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #fff;"
+          placeholder="Ex: Charizard, Pikachu ou 78/110..."
+          autocomplete="off"
         >
-        <button type="button" id="btn-buscar-api" class="btn-confirmar" style="padding: 0.75rem 1.2rem;">
-          Buscar Carta
-        </button>
+        <button type="button" id="btn-buscar-api">Buscar Carta</button>
       </div>
-      <div id="resultados-api" style="margin-top: 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.85rem;"></div>
+      <div id="resultados-api" aria-live="polite"></div>
     </section>
 
-    <!-- Vitrine dos Lotes Ativos (o formulário Admin é inserido logo acima pelo script.js) -->
-    <section>
-      <h2 style="margin-bottom: 1rem;">🔥 Lotes em Leilão</h2>
-      <div id="grid-lotes" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.25rem;"></div>
+    <section class="secao-vitrine" aria-labelledby="titulo-vitrine">
+      <div class="cabecalho-secao">
+        <h2 id="titulo-vitrine">🔥 Lotes &amp; Cartas em Destaque</h2>
+      </div>
+      <div id="grid-lotes"></div>
     </section>
   </main>
 
-  <!-- Modal para Dar Lance -->
-  <div id="modal-lance" class="escondido" style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 1000;">
-    <div style="background: #18181b; border: 1px solid #323238; border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 420px; color: #fff; position: relative;">
-      <button type="button" id="fechar-modal" style="position: absolute; top: 0.9rem; right: 0.9rem; background: none; border: none; color: #a8a8b3; font-size: 1.2rem; cursor: pointer;">✕</button>
-      <h3 id="modal-titulo" style="margin-top: 0;">Dar Lance</h3>
-      <p id="modal-info-atual" style="font-size: 0.85rem; color: #fbbf24; margin-bottom: 1rem;"></p>
+  <footer class="rodape-site">
+    <div class="rodape-container">
+      <p><strong>Leilão &amp; Vitrine Pokémon TCG</strong> — Pagamentos via Pix e Cartão • Envio com cadastro verificado</p>
+      <p>Feito por Leonardo Gomes</p>
+    </div>
+  </footer>
 
-      <form id="form-lance" style="display: grid; gap: 0.85rem;">
-        <input type="hidden" id="lote-id">
-        <div>
-          <label for="nome-comprador" style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">Licitante Verificado</label>
-          <input type="text" id="nome-comprador" readonly style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #a8a8b3;">
+  <div id="modal-lance" class="modal escondido" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal-conteudo">
+      <button type="button" id="fechar-modal" class="btn-fechar-modal" aria-label="Fechar janela de lance">✕</button>
+      <h3 id="modal-titulo">Dar Lance</h3>
+      <p id="modal-info-atual" class="modal-subtitulo"></p>
+
+      <form id="form-lance" class="form-modal">
+        <div class="campo-form">
+          <label for="nome-comprador">Comprador</label>
+          <input type="text" id="nome-comprador" readonly>
         </div>
-        <div>
-          <label for="whatsapp-comprador" style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">WhatsApp Verificado</label>
-          <input type="text" id="whatsapp-comprador" readonly style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #a8a8b3;">
+
+        <div class="campo-form">
+          <label for="whatsapp-comprador">WhatsApp</label>
+          <input type="text" id="whatsapp-comprador" readonly>
         </div>
-        <div>
-          <label for="valor-lance" style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">Seu Lance (R$) *</label>
-          <input type="number" id="valor-lance" step="1" required style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid #323238; background: #121214; color: #fff; font-weight: 700;">
+
+        <div class="campo-form">
+          <label for="valor-lance">Seu Lance (R$) *</label>
+          <input type="number" id="valor-lance" min="1" step="1" required>
         </div>
-        <button type="submit" class="btn-confirmar" style="padding: 0.75rem; font-weight: 700;">Confirmar Lance</button>
+
+        <button type="submit" class="btn-confirmar">Confirmar Lance</button>
       </form>
     </div>
   </div>
